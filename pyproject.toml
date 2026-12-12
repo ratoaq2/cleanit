@@ -57,7 +57,7 @@ dev = [
     "pytest-cov>=6.2.1",
     "ruff>=0.17.6",
     "types-jsonschema>=4.25.0",
-    "types-pyyaml>=6.0.12.20261122",
+    "types-pyyaml>=6.0.12.20261206",
 ]
 
 [tool.hatch.build.targets.sdist]
