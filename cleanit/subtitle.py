@@ -1,3 +1,4 @@
+import codecs
 import logging
 import os
 from io import StringIO
@@ -33,6 +34,10 @@ NON_LANGUAGE_CODES = {
     "sdh",  # Subtitles for Deaf and Hard of hearing (vs Southern Kurdish)
     "sdr",  # Standard Dynamic Range (vs Oraon Sadri)
 }
+
+
+# keep the bytes that the encoding cannot read, and write them back as they are
+ERRORS = "surrogateescape"
 
 
 class CleanitLanguageConverter(LanguageReverseConverter):  # type: ignore[misc]
@@ -113,13 +118,19 @@ class Subtitle:
         # encode before the file is opened: an encoding error must not truncate the file
         writer = StringIO()
         self.subtitle.write_into(writer)
-        content = writer.getvalue().encode(encoding or self.encoding or "utf-8")
+        content = writer.getvalue().encode(encoding or self.encoding or "utf-8", ERRORS)
         with open(path or self.path, "wb") as f:
             f.write(content)
 
     def guess_encoding(self) -> str | None:
         with open(self.path, "rb") as f:
             content = f.read()
+
+        # a byte order mark gives the encoding. These encodings also write the mark on save
+        if content.startswith(codecs.BOM_UTF8):
+            return "utf-8-sig"
+        if content.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+            return "utf-16"
 
         # always try utf-8 first
         encodings = ["utf-8"]
@@ -142,8 +153,13 @@ class Subtitle:
             # Eastern European Group 2
             encodings.extend(["windows-1251"])
         else:
-            # Western European (windows-1252)
-            encodings.append("latin-1")
+            # when most characters are correct, the file is utf-8 with some damaged bytes
+            characters = [c for c in content.decode("utf-8", errors="replace") if c > "\x7f"]
+            if characters.count("\ufffd") < len(characters) / 2:
+                return "utf-8"
+
+            # Western European. latin-1 can read the few bytes that windows-1252 does not have
+            encodings.extend(["windows-1252", "latin-1"])
 
         # try to decode
         for encoding in encodings:
@@ -166,7 +182,7 @@ class Subtitle:
         subtitle = SubRipFile(path=self.path, encoding=self.encoding)
         try:
             # pysrt.open() leaves the file open after an error, and also ends a line at some other characters
-            with open(self.path, encoding=self.encoding or "utf-8", newline="") as f:
+            with open(self.path, encoding=self.encoding or "utf-8", errors=ERRORS, newline="") as f:
                 # by default, pysrt skips the entries that it cannot read, and a save then loses them
                 subtitle.read(f, error_handling=SubRipFile.ERROR_RAISE)
         except pysrt.Error as e:

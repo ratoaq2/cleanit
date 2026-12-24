@@ -17,7 +17,7 @@ is wrong or needs a new capability.
 | `cleanit/cli.py` | The `cleanit` command (click). Finds `.srt` files, filters them by language (`-l`) and age (`-a`), selects the rules by tag (`-t`), then cleans and saves each file. `--test` does not save. |
 | `cleanit/config.py` | Loads the built-in rules, the user configuration files, and a `-c` file. Merges them, sorts the rules by priority, and selects them (`Config.select_rules`). |
 | `cleanit/rule.py` | `Rule` and `Rules`: compile the patterns and apply them to a text. `Change` and `Changes` record each match for the debug log. |
-| `cleanit/subtitle.py` | `Subtitle`: reads an `.srt` file (the encoding comes from `chardet`), finds the language in the file name, cleans each entry, and saves the file. |
+| `cleanit/subtitle.py` | `Subtitle`: reads an `.srt` file (the encoding comes from the byte order mark, then from the language, then from `chardet`), finds the language in the file name, cleans each entry, and saves the file. |
 | `cleanit/schema.py` | JSON Schema of a rule file. |
 | `cleanit/utils.py` | Loads and validates the rule files, merges them, and finds the language groups. |
 | `cleanit/data/__init__.py` | `default_config_resources`: the list of built-in rule files. |
