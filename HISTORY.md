@@ -2,7 +2,11 @@
 
 ## Unreleased
 
+- Breaking: cleanit does not change a file with an entry that it cannot read, for example an entry with a wrong time
+  line. It reports the file as failed. `Subtitle.clean` raises a `ValueError`. Before, a save removed these entries,
+  and `--force` emptied a file that is not a subtitle
 - Breaking: drop Python 3.10 support. Add Python 3.15 support. The Docker image uses Python 3.15
+- Fix data loss: a failed save, for example with an encoding that does not have a character, cut the file
 - Fix a crash at start with an old click version. cleanit now needs click 8.5.0 or newer
 - Fix `Config.from_path` with a folder: it loaded the rule files only when the folder was the current folder
 - Add a logo and the new tagline "Clean your subtitles"

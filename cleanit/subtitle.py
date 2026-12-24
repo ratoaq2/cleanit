@@ -109,7 +109,13 @@ class Subtitle:
     def save(self, path: str | None = None, encoding: str | None = None) -> None:
         if self.subtitle is None:
             raise RuntimeError(f"Subtitle {self.name} has not been loaded yet, call clean() first")
-        self.subtitle.save(path=path or self.path, encoding=encoding or self.encoding)
+
+        # encode before the file is opened: an encoding error must not truncate the file
+        writer = StringIO()
+        self.subtitle.write_into(writer)
+        content = writer.getvalue().encode(encoding or self.encoding or "utf-8")
+        with open(path or self.path, "wb") as f:
+            f.write(content)
 
     def guess_encoding(self) -> str | None:
         with open(self.path, "rb") as f:
@@ -156,10 +162,25 @@ class Subtitle:
 
         return detected_encoding
 
+    def _read(self) -> SubRipFile:
+        subtitle = SubRipFile(path=self.path, encoding=self.encoding)
+        try:
+            # pysrt.open() leaves the file open after an error, and also ends a line at some other characters
+            with open(self.path, encoding=self.encoding or "utf-8", newline="") as f:
+                # by default, pysrt skips the entries that it cannot read, and a save then loses them
+                subtitle.read(f, error_handling=SubRipFile.ERROR_RAISE)
+        except pysrt.Error as e:
+            # pysrt gives the index (from 0) of the empty line after the entry, and the text of the entry. This is not
+            # splitlines(), because it also ends a line at some other characters
+            lines = list(StringIO(e.args[-1], newline=""))
+            text = [line.strip() for line in lines[:2]]
+            raise ValueError(f"Cannot read the entry at line {e.args[0] - len(lines) + 1}: {text}") from e
+        return subtitle
+
     def clean(self, rules: Rules, clean_indexes: bool = True) -> bool:
         rules = Rules(rules=rules, tags=rules.tags, languages={self.language})
         self.encoding = self.encoding or self.guess_encoding()
-        self.subtitle = pysrt.open(self.path, encoding=self.encoding)
+        self.subtitle = self._read()
         track_changes = logger.isEnabledFor(logging.DEBUG)
         changes = Changes(self.subtitle) if track_changes else None
 

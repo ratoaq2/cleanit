@@ -18,6 +18,7 @@ if sub.clean(rules):
   cleanit loads the rule files in it with a name such as `cleanit-custom.yml`.
 - `Config.select_rules(tags=...)` selects the rules with these tags. The tags are the same as for `-t`.
 - `Subtitle.clean(rules)` applies the rules for the language of the file. It returns `True` when a rule
-  changed the text.
+  changed the text. It raises a `ValueError` when it cannot read an entry, for example a wrong time line.
 - `Subtitle.save()` writes the result into the same file. It does not make a backup. To write to another
-  file, give its path: `sub.save("clean.en.srt")`.
+  file, give its path: `sub.save("clean.en.srt")`. It raises an error, and does not change the file, when the
+  encoding does not have a character of the text.

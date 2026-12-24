@@ -226,6 +226,12 @@ these entries, turn off the rule in a [custom rule file](#custom-rules).
 
 Add the rule name with `disabled: true` to a [custom rule file](#custom-rules).
 
+**Why does cleanit report `Cannot read the entry at line ...`?**
+
+The file has text that is not a correct subtitle entry, for example a wrong time line, or an empty line in
+the middle of an entry. A save would lose this text, so cleanit does not change the file. Correct the
+entry at that line, then run cleanit again.
+
 **Which file formats does cleanit read?**
 
 Only `.srt`.
