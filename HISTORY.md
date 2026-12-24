@@ -14,6 +14,7 @@
   `windows-1252`, not `latin-1`
 - Fix damaged letters: cleanit now reads a UTF-8 file with some wrong bytes as UTF-8, and keeps these bytes
 - Read UTF-16 files that start with a byte order mark. A save now keeps a byte order mark
+- Read rule files as UTF-8 on all systems. Before, Windows used a different encoding with Python 3.14 or older
 - Fix a crash at start with an old click version. cleanit now needs click 8.5.0 or newer
 - Fix `Config.from_path` with a folder: it loaded the rule files only when the folder was the current folder
 - Add a logo and the new tagline "Clean your subtitles"

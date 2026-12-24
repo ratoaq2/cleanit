@@ -41,7 +41,7 @@ def validate(data: dict[str, Any]) -> None:
 
 
 def load_config_file(path: str) -> dict[str, Any]:
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         data: dict[str, Any] = json.load(f) if path.endswith(".json") else yaml.safe_load(f.read())
     validate(data)
     return data

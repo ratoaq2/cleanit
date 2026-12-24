@@ -17,6 +17,7 @@ if sub.clean(rules):
 - `Config.from_path()` loads the built-in rules and the rule files in your configuration folder. To add
   your own rule file, give its path: `Config.from_path("my-rules.yml")`. You can also give a folder. Then
   cleanit loads the rule files in it with a name such as `cleanit-custom.yml`.
+  An invalid rule file raises an error, with the file or the rule name in a note.
 - `Config.select_rules(tags=...)` selects the rules with these tags. The tags are the same as for `-t`.
 - `Subtitle.clean(rules)` applies the rules for the language of the file. It returns `True` when a rule
   changed the text. It raises a `ValueError` when it cannot read an entry, for example a wrong time line.
