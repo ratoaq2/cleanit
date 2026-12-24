@@ -150,6 +150,11 @@ Brazilian Portuguese.
 - All files get the rules for all languages.
 - English and Portuguese files also get their own OCR, tidy, and spam rules. German files also get their
   own spam rules. A `pt` rule also applies to `pt-BR` files.
+- The name can also have flags after the language: `forced`, `sdh`, `cc`, `commentary`, `descriptive`, or
+  `alternate`. For example, `movie.en.forced.srt` is English. `hi` is the same as `sdh`, and `foreign` is the
+  same as `forced`. The name can also have a track number: `movie.en.track2.srt`.
+  [pgsrip](https://github.com/ratoaq2/pgsrip) uses the same names.
+- `hi` is Hindi when no language comes before it: `movie.hi.srt` is Hindi, and `movie.en.hi.srt` is English.
 - A file without a language code in its name (`movie.srt`) gets only the rules for all languages.
 
 ### Main options

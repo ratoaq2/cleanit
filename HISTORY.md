@@ -5,6 +5,9 @@
 - Breaking: cleanit does not change a file with an entry that it cannot read, for example an entry with a wrong time
   line. It reports the file as failed. `Subtitle.clean` raises a `ValueError`. Before, a save removed these entries,
   and `--force` emptied a file that is not a subtitle
+- Breaking: `movie.en.hi.srt` is now English, not Hindi. cleanit finds the language in file names with flags or a
+  track number, for example `movie.en.forced.srt`, with the same rules as pgsrip. `movie.hi.srt` is still Hindi,
+  but not in pgsrip. `Subtitle.flags` has the flags
 - Breaking: drop Python 3.10 support. Add Python 3.15 support. The Docker image uses Python 3.15
 - Fix data loss: a failed save, for example with an encoding that does not have a character, cut the file
 - Fix data loss: a save could remove an ellipsis at the end of a line. cleanit now reads Western European files as

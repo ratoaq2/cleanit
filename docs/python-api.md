@@ -12,7 +12,8 @@ if sub.clean(rules):
     sub.save()
 ```
 
-- `Subtitle(path)` reads the language from the file name, as the command does.
+- `Subtitle(path)` reads the language from the file name, as the command does. `Subtitle.flags` has the flags of
+  the file name, for example `{"sdh"}` for `movie.en.sdh.srt`.
 - `Config.from_path()` loads the built-in rules and the rule files in your configuration folder. To add
   your own rule file, give its path: `Config.from_path("my-rules.yml")`. You can also give a folder. Then
   cleanit loads the rule files in it with a name such as `cleanit-custom.yml`.

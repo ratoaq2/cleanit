@@ -1,6 +1,7 @@
 import codecs
 import logging
 import os
+import re
 from io import StringIO
 
 import chardet
@@ -34,6 +35,24 @@ NON_LANGUAGE_CODES = {
     "sdh",  # Subtitles for Deaf and Hard of hearing (vs Southern Kurdish)
     "sdr",  # Standard Dynamic Range (vs Oraon Sadri)
 }
+
+
+# Flag words after the language in a file name, and the flag that each one gives. Keep these the same as in pgsrip,
+# which permits only lowercase:
+# https://github.com/ratoaq2/pgsrip/blob/main/pgsrip/track_flags.py
+FLAGS = {
+    "forced": "forced",
+    "foreign": "forced",
+    "sdh": "sdh",
+    "hi": "sdh",
+    "cc": "cc",
+    "commentary": "commentary",
+    "descriptive": "descriptive",
+    "alternate": "alternate",
+}
+
+# pgsrip adds `.track<n>` to the name when two tracks get the same name
+TRACK_NUMBER_RE = re.compile(r"^track\d+$")
 
 
 # keep the bytes that the encoding cannot read, and write them back as they are
@@ -80,15 +99,36 @@ class CleanitLanguageConverter(LanguageReverseConverter):  # type: ignore[misc]
 language_converters["cleanit"] = CleanitLanguageConverter()
 
 
+def parse_file_name(path: str) -> tuple[Language, set[str]]:
+    """Return the language and the flags of a `<name>.<language>[.<flag>]*[.track<n>].srt` file name."""
+    # the first part is always the name
+    parts = os.path.splitext(os.path.basename(path))[0].split(".")[1:]
+    if parts and TRACK_NUMBER_RE.match(parts[-1]):
+        parts.pop()
+
+    flags: list[str] = []
+    while parts and parts[-1] in FLAGS:
+        flags.insert(0, parts.pop())
+
+    # Language("und") is false
+    if parts and (language := Language.fromcleanit(parts[-1])):
+        return language, {FLAGS[flag] for flag in flags}
+
+    # no language before the flags, so `hi` is Hindi
+    if "hi" in flags:
+        return Language("hin"), {FLAGS[flag] for flag in flags[flags.index("hi") + 1 :]}
+
+    return Language("und"), set()
+
+
 def get_subtitle_language(path: str) -> Language:
-    lang = os.path.splitext(os.path.splitext(path)[0])[1] or ".und"
-    return Language.fromcleanit(lang[1:])
+    return parse_file_name(path)[0]
 
 
 class Subtitle:
     def __init__(self, path: str, encoding: str | None = None):
         self.path = path
-        self.language = get_subtitle_language(path)
+        self.language, self.flags = parse_file_name(path)
         self.encoding = encoding
         self.subtitle: SubRipFile | None = None
 
