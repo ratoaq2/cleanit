@@ -2,6 +2,7 @@ import logging
 import os
 import re
 import sys
+import tempfile
 from datetime import datetime, timedelta
 
 import click
@@ -50,7 +51,7 @@ AGE = AgeParamType()
     "--language",
     type=LANGUAGE,
     multiple=True,
-    help="Language as IETF code, e.g. en, pt-BR (can be used multiple times).",
+    help="Language as IETF code, e.g. en, pt-BR (can be used multiple times). With '-', the language of the input.",
 )
 @click.option(
     "-t",
@@ -82,7 +83,7 @@ def cleanit(
     verbose: int,
     path: tuple[str, ...],
 ) -> None:
-    """Clean the .srt files in each PATH."""
+    """Clean the .srt files in each PATH. Use '-' to read from stdin and write to stdout."""
     if debug:
         handler = logging.StreamHandler()
         handler.setFormatter(logging.Formatter(logging.BASIC_FORMAT))
@@ -91,6 +92,12 @@ def cleanit(
 
     languages = set(language)
     rules = load_rules(config, set(tag), languages)
+
+    if "-" in path:
+        if len(path) > 1 or len(languages) > 1:
+            raise click.UsageError("'-' accepts only one language and no other path")
+        clean_stdin(rules, languages, encoding, test)
+        return
 
     missing_paths = [p for p in path if not os.path.exists(p)]
     for p in missing_paths:
@@ -156,7 +163,7 @@ def load_rules(config: str | None, tags: set[str], languages: set[Language]) -> 
     return rules
 
 
-def report(results: list[bool | None], test: bool) -> None:
+def report(results: list[bool | None], test: bool, err: bool = False) -> None:
     def count(result: bool | None, color: str) -> str:
         total = results.count(result)
         return f"{click.style(str(total), bold=True, fg=color)} subtitle{'s' if total > 1 else ''}"
@@ -164,7 +171,29 @@ def report(results: list[bool | None], test: bool) -> None:
     message = f"{count(True, 'green')} {'would change' if test else 'saved'} / {count(False, 'yellow')} unchanged"
     if None in results:
         message += f" / {count(None, 'red')} failed"
-    click.echo(message)
+    click.echo(message, err=err)
+
+
+def clean_stdin(rules: Rules, languages: set[Language], encoding: str | None, test: bool) -> None:
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "stdin.srt")
+        with open(path, "wb") as f:
+            f.write(sys.stdin.buffer.read())
+
+        sub = Subtitle(path)
+        if languages:
+            (sub.language,) = languages
+
+        # without a save, stdout gets the input bytes as they are
+        result = clean_subtitle(sub, rules, encoding, force=encoding is not None, test=test)
+        if test:
+            report([result], test, err=True)
+        elif result is not None:
+            with open(path, "rb") as f:
+                sys.stdout.buffer.write(f.read())
+
+    if result is None:
+        sys.exit(1)
 
 
 def clean_subtitle(sub: Subtitle, rules: Rules, encoding: str | None, force: bool, test: bool) -> bool | None:

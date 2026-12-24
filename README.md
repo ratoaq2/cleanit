@@ -124,6 +124,17 @@ See each change, with the rule name, and the text before and after:
 $ cleanit -t default --debug movie.en.srt
 ```
 
+Read from stdin and write to stdout. The original file does not change:
+
+```console
+$ cat movie.en.srt | cleanit -t default -l en - > clean.en.srt
+```
+
+Here, `-l` gives the language of the text. Without `-l`, the text gets only the rules for all languages.
+The options `-a` and `-f` have no effect. Do not write the output to the input file: the shell empties that
+file before cleanit reads it. Windows PowerShell 5.1 changes the text encoding in a pipe. Use PowerShell 7.4
+or newer, or `cmd`.
+
 ### Rule tags
 
 Select the rules with one or more `-t` tags:

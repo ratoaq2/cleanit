@@ -12,6 +12,7 @@
   track number, for example `movie.en.forced.srt`, with the same rules as pgsrip. `movie.hi.srt` is still Hindi,
   but not in pgsrip. `Subtitle.flags` has the flags
 - Breaking: drop Python 3.10 support. Add Python 3.15 support. The Docker image uses Python 3.15
+- Read from stdin and write to stdout with `-`
 - `--test` reports how many files would change. `--debug` also shows the summary
 - Fix data loss: a failed save, for example with an encoding that does not have a character, cut the file
 - Fix data loss: a save could remove an ellipsis at the end of a line. cleanit now reads Western European files as
