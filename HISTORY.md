@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Breaking: the exit code is 1 when a path does not exist or a file fails. It is 2 for an unknown tag, an invalid
+  or missing rule file, or no rules. Before, it was 0 for most of these errors. The summary shows the number of
+  failed files
 - Breaking: cleanit does not change a file with an entry that it cannot read, for example an entry with a wrong time
   line. It reports the file as failed. `Subtitle.clean` raises a `ValueError`. Before, a save removed these entries,
   and `--force` emptied a file that is not a subtitle
@@ -9,11 +12,14 @@
   track number, for example `movie.en.forced.srt`, with the same rules as pgsrip. `movie.hi.srt` is still Hindi,
   but not in pgsrip. `Subtitle.flags` has the flags
 - Breaking: drop Python 3.10 support. Add Python 3.15 support. The Docker image uses Python 3.15
+- `--test` reports how many files would change. `--debug` also shows the summary
 - Fix data loss: a failed save, for example with an encoding that does not have a character, cut the file
 - Fix data loss: a save could remove an ellipsis at the end of a line. cleanit now reads Western European files as
   `windows-1252`, not `latin-1`
 - Fix damaged letters: cleanit now reads a UTF-8 file with some wrong bytes as UTF-8, and keeps these bytes
 - Read UTF-16 files that start with a byte order mark. A save now keeps a byte order mark
+- Show a short error, with the file or the rule name, for an invalid rule file. The rule files in the configuration
+  folder load at the first `Config`, not at the import of cleanit
 - Read rule files as UTF-8 on all systems. Before, Windows used a different encoding with Python 3.14 or older
 - Fix a crash at start with an old click version. cleanit now needs click 8.5.0 or newer
 - Fix `Config.from_path` with a folder: it loaded the rule files only when the folder was the current folder

@@ -41,6 +41,6 @@ if sub.clean(rules):
 
 ## Debug cost
 
-`Subtitle.clean` builds `Change` objects only when the `cleanit` logger has the debug level (`--debug`
-or `-v`). Without debug, cleanit does not record the matches. Keep this check when you change the
+`Subtitle.clean` builds `Change` objects only when the `cleanit` logger has the debug level (`--debug`).
+Without debug, cleanit does not record the matches. Keep this check when you change the
 cleaning loop.

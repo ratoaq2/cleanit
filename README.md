@@ -137,10 +137,11 @@ Select the rules with one or more `-t` tags:
 | `no-spam` | Removes ads and credits. | `Subtitles by FooBar` → removed |
 | `no-style` | Removes font style tags. | `<i>Where are you?</i>` → `Where are you?` |
 
-Two tags select a group of rules:
+Three tags select a group of rules:
 
 - `minimal`: `ocr` and `tidy`.
 - `default`: all rules except `no-style`.
+- `all`: all rules.
 
 ### Languages
 
@@ -167,12 +168,22 @@ Brazilian Portuguese.
 | `-c`, `--config` | Use your own rule file. See [Custom rules](#custom-rules). |
 | `-e`, `--encoding` | Save the files with this encoding, for example `utf-8`. |
 | `-f`, `--force` | Save the file also when no rule changed it. |
-| `--test` | Do not change any file. Use it with `--debug`. |
+| `--test` | Do not change any file. Report how many files would change. Use it with `--debug` to see the changes. |
 | `--debug` | Show each change: the rule name, and the text before and after. |
 | `-v`, `--verbose` | Show more messages. |
 | `--version` | Show the version. |
 
 Run `cleanit --help` for all options.
+
+### Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | No errors. |
+| `1` | A path does not exist, or cleanit could not clean or save a file. cleanit still cleans the other files. |
+| `2` | The command is not correct, for example an unknown tag or an invalid rule file. cleanit does not clean any file. |
+
+`--test` does not save, so it does not find the errors of a save, for example a wrong `-e` encoding.
 
 ### Custom rules
 
