@@ -6,6 +6,22 @@ templates:
     priority: 9800
 
 rules:
+  drop-character-name-in-brackets[no-sdh]:
+    <<: *no-sdh
+    patterns: '^(?P<x>-\s*)?(?:\([^()\n]+\)|\[[^\[\]\n]+\]):\s*'
+    flags: multiline
+    replacement: '\g<x>'
+    examples:
+      "(MARIO): Come here.": Come here.
+      "- [Mario]: Come here.\n- No.": "- Come here.\n- No."
+  replace-speaker-mark-with-dash[no-sdh]:
+    <<: *no-sdh
+    patterns: '^>>+\s*(?=[\w"''¿¡.])'
+    flags: multiline
+    replacement: '- '
+    examples:
+      ">> Good evening.\n>>> Thank you.": "- Good evening.\n- Thank you."
+      "2 >> 1": "2 >> 1"
   drop-brackets-lines[no-sdh]:
     <<: *no-sdh
     patterns:
@@ -108,9 +124,27 @@ rules:
       - '[German]'
   drop-brackets-end-of-line[no-sdh]:
     <<: *no-sdh
-    patterns: '(?P<x>.*)(?:(?:\([^\(\)]+\))|(?:\[[^\[\]]+\]))(?P<y>.*)'
-    replacement: '\g<x>\g<y>'
+    # Keep the round brackets that are a part of the sentence, for example "the university (UFF)."
+    patterns:
+      # square brackets are always SDH
+      - '\[[^\[\]]+\]'
+      # two or more words in capitals
+      - '\((?=[^()]*\s)[[:upper:]\s]+\)'
+      # no word before the bracket. The first guard keeps numbers: "(2002)", "{\pos(10,20)}"
+      - '\((?!(?:[\d?!]+|[\d., ]+\d)\))(?<![\w"''].)(?<![\w"'']\s.)[^()]+\)(?:\.(?!\.))?'
+      # a word before the bracket, but no punctuation mark after it. The second guard keeps "401(k)"
+      - '\((?!(?:[\d?!]+|[\d., ]+\d)\))(?!(?<=\w\()[^()]{1,3}\))[^()]+\)(?!\s?[.,;?!](?!\.))'
+    replacement: ''
     examples:
+      He studied at the university (UFF).: He studied at the university (UFF).
+      Leave me alone (DOOR SLAMS).: Leave me alone .
+      Stop. (LAUGHS). Go.: Stop.  Go.
+      '{\pos(192, 230)}Come here.': '{\pos(192, 230)}Come here.'
+      It was long ago. (1960) He left.: It was long ago. (1960) He left.
+      I have a 401(k) plan.: I have a 401(k) plan.
+      The film "Red Moon" (2002) is good.: The film "Red Moon" (2002) is good.
+      I like it [INDISTINCT].: I like it .
+      I (COUGHS)... I don't know.: I ... I don't know.
       ? |
         AL: Get out of here. (CONTINUES COUGHING)
       : |
@@ -121,7 +155,8 @@ rules:
         AL: Get out of here.
   replace-character-name-with-dash[no-sdh]:
     <<: *no-sdh
-    patterns: '^(?:(?P<x>\-\s*)?[^[:lower:]]+:\s*(?P<y>.*[[:lower:]]+.*))$'
+    # not "P.S.:" and not a time (7:00 am)
+    patterns: '^(?!\W*(?:P\.?\s?){1,2}S\.?:)(?:(?P<x>\-\s*)?(?:Mc(?=[[:upper:]])|[^[:lower:]])+:(?!\d)\s*(?P<y>.*[[:lower:]]+.*))$'
     flags: multiline
     replacement : '- \g<y>'
     examples:
@@ -129,6 +164,26 @@ rules:
         STEPASHIN: Comrade Khomyuk.
       : |
         - Comrade Khomyuk.
+      ? |
+        McDOWELL: Come here.
+      : |
+        - Come here.
+      ? |
+        PS: I love you.
+      : |
+        PS: I love you.
+      ? |
+        P.S.: I love you.
+      : |
+        P.S.: I love you.
+      ? |
+        P.P.S.: I love you.
+      : |
+        P.P.S.: I love you.
+      ? |
+        - 7:00 am, at the door.
+      : |
+        - 7:00 am, at the door.
       ? |
         NEWARK: NOVA JERSEY
       : |

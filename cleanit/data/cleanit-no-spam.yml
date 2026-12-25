@@ -6,6 +6,13 @@ templates:
       - no-spam
       - default
     priority: 1000
+  - &no-spam-regex-contains-ignorecase
+    type: regex
+    flags: ignorecase
+    tags:
+      - no-spam
+      - default
+    priority: 1000
 
 rules:
   drop-ads-and-credits[no-spam]:
@@ -33,6 +40,12 @@ rules:
       - 'subpack'
       - 'loschulos'
       - '== =='
+      - 'visiontext'
+      - 'sdi media'
+      - 'titra film'
+      - 'subcentral.de'
+      - 'tv4user'
+      - 'addic7ed'
     examples:
       - 'contact www.OpenSubtitles.org today'
       - 'to remove all ads from www.OpenSubtitles.org'
@@ -66,3 +79,24 @@ rules:
         FOOBAR
       - '<i>www.link.com/loschulosteam</i>'
       - '== ==-'
+      - |
+        Untertitel:
+        Visiontext Foo Bar
+      - 'Subtitles: SDI Media Group'
+      - 'SubCentral.de'
+      - 'TITRA FILM Paris'
+      - 'www.tv4user.de'
+      - '- www.addic7ed.com -'
+  drop-sync-credits[no-spam]:
+    <<: *no-spam-regex-contains-ignorecase
+    patterns:
+      - '^\W*(?:re-?)?sync(?:ed|hro|hronized)?\b[^\n.?!]{0,30}\b(?:corrected|corrections?|corrigido)(?: by| por| ?:)'
+      - '^\W*(?:(?:re-?)?sync(?:ed|hronized)?|corrected)(?: and (?:corrected|synced))? by (?!(?:hand|an?|the|my|your|his|her|our|their|me|you|him|us|them)\b)'
+    examples:
+      '== sync, corrected by foobar ==':
+      'Synced and corrected by FooBar':
+      'Corrected and synced by FooBar':
+      'Sync your watches.': 'Sync your watches.'
+      'Sync drive corrected, Captain.': 'Sync drive corrected, Captain.'
+      'Corrected by the teacher, he cried.': 'Corrected by the teacher, he cried.'
+      'We are in sync, he corrected me.': 'We are in sync, he corrected me.'

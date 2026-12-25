@@ -10,16 +10,21 @@ templates:
 rules:
   replace-Oo-to-O-character[ocr:pt]:
     <<: *ocr
-    patterns: '\bOo\b'
+    # not a sound: "Oo Oo Oo"
+    patterns: '(?<!\bOo )\bOo\b(?! Oo\b)'
     replacement: 'O'
     examples:
       ? |
         Oo que foi isso?
       : |
         O que foi isso?
+      ? |
+        Oo Oo Oo Que viagem!
+      : |
+        Oo Oo Oo Que viagem!
   fix-irmã-accents[ocr:pt]:
     <<: *ocr
-    patterns: '\b(?P<x>[iI][rR][mM])[aá](?P<y>[oOsS])?'
+    patterns: '\b(?P<x>[iI][rR][mM])[aá](?!n)(?P<y>[oOsS])?'
     replacement: '\g<x>ã\g<y>'
     examples:
       Irmás: Irmãs
@@ -27,6 +32,7 @@ rules:
       irmáozinho: irmãozinho
       irmás: irmãs
       irmázinha: irmãzinha
+      irmandade: irmandade
   fix-IRMÃ-accents[ocr:pt]:
     <<: *ocr
     patterns: '\b(?P<x>[iI][rR][mM])[AÁ](?P<y>[oOsS])?\b'
@@ -94,12 +100,23 @@ rules:
   replace-papal-to-papai[ocr:pt]:
     <<: *ocr
     patterns:
-      - '\b(?P<x>[Pp]apa)(?P<y>l)\b'
+      # only where a noun fits. Not the adjective: "decreto papal", "real, papal ou imperial"
+      - '(?P<x>(?:^|[.!?"]\s*|,[^\S\n]*(?![^\n]* ou )|-\s*|\b(?:[Oo]|ao|do|no|pelo|[MmTtSs]eu|nosso|com|para|pra|[Oo]i|noite|dia|[Mm]amãe e)\s)[Pp]apa)(?P<y>l)\b'
       - '\b(?P<x>[Pp]a)(?P<y>l)\b'
     replacement: '\g<x>i'
     examples:
       Papal: Papai
       papal: papai
+      Oi, papal!: Oi, papai!
+      O meu papal chegou.: O meu papai chegou.
+      Boa noite papal.: Boa noite papai.
+      Contei para papal.: Contei para papai.
+      "Venha cá.\nPapal chegou.": "Venha cá.\nPapai chegou."
+      O poder real, papal ou imperial.: O poder real, papal ou imperial.
+      Pelo decreto papal, acabou.: Pelo decreto papal, acabou.
+      "A autoridade\npapal foi contestada.": "A autoridade\npapal foi contestada."
+      O poder real e papal acabou.: O poder real e papal acabou.
+      A bula papal chegou.: A bula papal chegou.
       Pal: Pai
       pal: pai
   replace-calu-to-caiu[ocr:pt]:
@@ -294,6 +311,61 @@ rules:
         Éramos de uma cidade muito pequena.
       : |
         Éramos de uma cidade muito pequena.
+  replace-â-to-à-standalone[ocr:pt]:
+    <<: *ocr
+    # not "c â m e r a"
+    patterns: 'â(?=\s\w{2})(?<!\w.)(?<!\b\w\s.)'
+    replacement: 'à'
+    examples:
+      Vamos â praia.: Vamos à praia.
+      A c â m e r a.: A c â m e r a.
+  replace-sô-to-só[ocr:pt]:
+    <<: *ocr
+    # not "uai, sô!" or "sô Zé"
+    patterns: '\b(?P<x>[Ss])ô(?=\s[[:lower:]])'
+    replacement: '\g<x>ó'
+    examples:
+      Sô quero isso. É sô um.: Só quero isso. É só um.
+      Uai, sô! Venha, sô Zé.: Uai, sô! Venha, sô Zé.
+  replace-ô-to-ó-in-word[ocr:pt]:
+    <<: *ocr
+    patterns:
+      - '(?<=[[:lower:]])ô(?=(?:ri|ci)[oa]s?\b|xim[oa]s?\b|is?\b)'
+      - '(?<=\bN)ô(?=s\b)'
+    replacement: 'ó'
+    examples:
+      Nôs vimos o escritôrio e os herôis.: Nós vimos o escritório e os heróis.
+      O negôcio fica na prôxima rua.: O negócio fica na próxima rua.
+      Filmes pornôs do vovô e do robô.: Filmes pornôs do vovô e do robô.
+  replace-ê-to-é-in-word[ocr:pt]:
+    <<: *ocr
+    patterns:
+      - '(?<=[[:lower:]])ê(?=(?:ri|di)[oa]s?\b)'
+      - '(?<=\b[Pp]r)ê(?=-)'
+    replacement: 'é'
+    examples:
+      A matêria sobre o prêdio e a prê-escola.: A matéria sobre o prédio e a pré-escola.
+      Você tem ciência do prêmio.: Você tem ciência do prêmio.
+  replace-Ê-to-É-standalone[ocr:pt]:
+    <<: *ocr
+    patterns: '\bÊ\b(?!!)(?! [[:upper:]]\b)'
+    replacement: 'É'
+    examples:
+      Ê verdade.: É verdade.
+      Êxito total.: Êxito total.
+      Ê, é ele.: É, é ele.
+      Ê! C I Ê N C I A: Ê! C I Ê N C I A
+  replace-I-to-l-in-pronouns[ocr:pt]:
+    <<: *ocr
+    patterns:
+      - '\bI(?P<x>hes?)\b'
+      - '(?<=[[:lower:]]-)I(?P<x>[oa]s?)\b'
+    replacement: 'l\g<x>'
+    examples:
+      Eu Ihe disse.: Eu lhe disse.
+      Vou dar-Ihes tudo.: Vou dar-lhes tudo.
+      Vamos trazê-Io e levá-Ias.: Vamos trazê-lo e levá-las.
+      O Iago chegou.: O Iago chegou.
   fix-l-to-I-character[ocr:pt]:
     <<: *ocr
     patterns:

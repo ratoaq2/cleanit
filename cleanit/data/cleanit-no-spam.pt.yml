@@ -117,10 +117,28 @@ rules:
       # "Legendas traduzidas por", "Legendas BR by", ... The gap stops at a colon so
       # the credit label stays on the left of it.
       - '\blegendas?\b[^\n:]{0,24}\b(?:por|by)\b'
+      # "Legendas em Português-Br:", "Legendas FooBar:"
+      - '^\W*legendas\b[^\n:]{0,24}:'
+      # "Tradução" alone on the first line, with the nick on the next line
+      - '\A[^\w?!.]*tradução[^\w?!.,]*\n'
+      - '\A\W*(?:traduzido|sincronizado|legendado)\b[^\n.?!,]{0,40}\bpor\b(?!\s(?:favor|completo|alto|exemplo|mim|eles?|elas?|uma?|uns)\b)(?:\s*(?-i:[[:upper:]])|[^\n.?!]*(?:\Z|\n(?!(?-i:[[:lower:]]))))'
+      - '^\W*sincro:'
     examples:
       'Legenda enviada por: janus':
       'Legendas by dmanske':
       '<font color="#ffff00">Legendas BR by Cross65</font>':
+      "Legendas em Português-Br:\nFoo Bar":
+      "Tradução\n- FooBar":
+      # with a dot only when a name follows
+      'Traduzido do inglês por Foo Bar.':
+      'Traduzido e revisado por FooBar':
+      'Sincro: foobar':
+      'O livro foi traduzido por mim.': 'O livro foi traduzido por mim.'
+      "- Traduzido do latim por monges.\n- Interessante.": "- Traduzido do latim por monges.\n- Interessante."
+      "Traduzido por monges\nno século XII.": "Traduzido por monges\nno século XII."
+      'Traduzido, por favor': 'Traduzido, por favor'
+      'Preciso da tradução agora.': 'Preciso da tradução agora.'
+      "- Tradução?\n- Sim.": "- Tradução?\n- Sim."
       # real dialogue must survive: "legenda" is a normal word (caption/inscription)
       'A legenda da foto estava errada.': 'A legenda da foto estava errada.'
       'Leia a legenda embaixo do quadro.': 'Leia a legenda embaixo do quadro.'

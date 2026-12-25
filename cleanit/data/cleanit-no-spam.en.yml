@@ -27,8 +27,13 @@ rules:
     <<: *no-spam-regex-contains-ignorecase
     patterns:
       - '\bsubtitles by\b'
+      - '^\W*subtitl(?:es?|ing):(?![^?]*\?|.*\.$)'
+      - '^\W*subtitles? (?:translation|translated|transcribed|adapted) by\b'
     examples:
-      - 'Subtitles by FooBar'
-      - |
-        Subtitles by
-        Some FooBar Group
+      'Subtitles by FooBar':
+      "Subtitles by\nSome FooBar Group":
+      "Subtitles:\nFoo Bar":
+      'Subtitle translation by Foo Bar':
+      'Subtitles: English, French.': 'Subtitles: English, French.'
+      'Subtitles: are they good?': 'Subtitles: are they good?'
+      'I hate subtitles: they are too small.': 'I hate subtitles: they are too small.'

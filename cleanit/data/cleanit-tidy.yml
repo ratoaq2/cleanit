@@ -7,6 +7,16 @@ templates:
     priority: -10000
 
 rules:
+  drop-spaces-around-line-break[tidy]:
+    <<: *tidy
+    patterns:
+      - '[^\S\n]+\n\s*'
+      - '\n\s+'
+    replacement: '\n'
+    examples:
+      "He arrives\n at the house.": "He arrives\nat the house."
+      "He arrives \nat the house.": "He arrives\nat the house."
+      "He arrives\nat the house.": "He arrives\nat the house."
   replace-multiple-spaces-with-single-space[tidy]:
     <<: *tidy
     patterns: '\s{2,}'
@@ -16,15 +26,54 @@ rules:
         Foo     bar.
       : |
         Foo bar.
+  replace-repeated-commas[tidy]:
+    <<: *tidy
+    patterns: '(?<=\w),(?:\s+,)+(?=\s)'
+    replacement: ','
+    examples:
+      Wait, , Foo?: Wait, Foo?
   drop-extra-spaces-before-punctuation[tidy]:
     <<: *tidy
-    patterns: '(?P<x>\S)\s+(?P<y>\.{1,3})$'
+    patterns:
+      - '(?P<x>\S)\s+(?P<y>\.{1,3})$'
+      - '(?P<x>[^\s,.–-])[^\S\n]+(?P<y>\.{1,3})(?=\n)'
     replacement: '\g<x>\g<y>'
     examples:
       ? |
         "FooBar"  ...
       : |
         "FooBar"...
+      ? |
+        "FooBar" ...
+        Yes .
+      : |
+        "FooBar"...
+        Yes.
+      ? |
+        - ...
+        If he comes, ...
+        Yes.
+      : |
+        - ...
+        If he comes, ...
+        Yes.
+  drop-space-before-punctuation[tidy]:
+    <<: *tidy
+    # not French: it has a space before "?" and "!"
+    languages: [en, de, pt]
+    # not a smiley: ;)
+    patterns: '(?<=[^\s,-])[^\S\n]+(?=[?!,]|;(?!-?\)))'
+    replacement: ''
+    examples:
+      Are you there ?: Are you there?
+      Well , come in !: Well, come in!
+      I like it ;): I like it ;)
+      ? |
+        - ?
+        - Yes.
+      : |
+        - ?
+        - Yes.
   add-space-after-comma[tidy]:
     <<: *tidy
     patterns: '(?P<x>[[:upper:][:lower:]]),(?P<y>[[:upper:][:lower:]])'
@@ -52,9 +101,12 @@ rules:
         - O que aconteceu? Diga-me!</i>
   drop-only-punctuation-lines[tidy]:
     <<: *tidy
-    patterns: '^\s*\.+\s*$'
+    patterns: '^[\s.*=_|~-]+$'
     examples:
-      - '...'
+      '...':
+      '_':
+      '* - *':
+      '?!': '?!'
   drop-only-spaces-lines[tidy]:
     <<: *tidy
     patterns: '^\s*$'
@@ -62,7 +114,8 @@ rules:
       - '     '
   drop-starting-dash-for-single-lines[tidy]:
     <<: *tidy
-    patterns: '^\-\s*(?P<x>[^\n\r]*|(?:[^\n\r]*[\n\r][^-][^\n\r]*)+)$'
+    # not with a second speaker on the same line
+    patterns: '^\-(?!-)(?!.*[.!?)\]] -\s?[\w(\[])\s*(?P<x>[^\n\r]*(?:[\n\r][^-][^\n\r]*)*)$'
     flags: dotall
     replacement: '\g<x>'
     examples:
@@ -70,6 +123,12 @@ rules:
         - At 28 minutes past midnight,
       : |
         At 28 minutes past midnight,
+      ? |
+        -- and then he left.
+      : |
+        -- and then he left.
+      '- Where are you going? - Let me go.': '- Where are you going? - Let me go.'
+      '- (fanfare) - (grunting)': '- (fanfare) - (grunting)'
       ? |
         - Francine, o que houve?
         - O que aconteceu? Diga-me!
@@ -147,9 +206,10 @@ rules:
         - Harvey, trust me.
   replace-..-with-...[tidy]:
     <<: *tidy
-    patterns: '(?<!\.)\.{2}(?!\.)'
+    patterns: '(?<![.:])\.{2}(?![.:])'
     replacement: '...'
     examples:
+      '..: Season 2 :..': '..: Season 2 :..'
       ? |
         ...is the first
         in decades.

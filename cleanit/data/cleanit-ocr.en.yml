@@ -8,17 +8,59 @@ templates:
     languages: en
 
 rules:
+  replace-0-to-O-at-sentence-start[ocr:en]:
+    <<: *ocr
+    # the same words as in the next rule
+    patterns: '(?P<x>^|[.!?)"\n]\s*|-\s*)0(?P<y>f|n|r|ne|nly|ur|urs|ut|ver|ff|ld|lder|ther|thers|nce|pen|ften)\b'
+    replacement: '\g<x>O\g<y>'
+    examples:
+      ? |
+        0nly one. 0ur car.
+      : |
+        Only one. Our car.
+      ? |
+        - 0n course.
+        - 0ne more?
+      : |
+        - On course.
+        - One more?
   replace-0-to-o-common-words[ocr:en]:
     <<: *ocr
-    patterns:
-      - '\b0(?P<x>f)\b'
-      - '\b0(?P<x>ne|nly)\b'
+    patterns: '\b0(?P<x>f|n|r|ne|nly|ur|urs|ut|ver|ff|ld|lder|ther|thers|nce|pen|ften)\b'
     replacement: 'o\g<x>'
     examples:
       ? |
         that's 0nly 0ne 0f them.
       : |
         that's only one of them.
+  replace-0-to-O-at-word-start[ocr:en]:
+    <<: *ocr
+    # not "0th", "0x1f", "0mph"
+    patterns: '(?<![\w.,:#$-])0(?=(?!x|(?:mph|kph|psi|rpm|min|day|deg)s?\b)[a-z]{3,}\b)'
+    replacement: 'O'
+    examples:
+      The 0lympian won. 0kay.: The Olympian won. Okay.
+      Code 0xabcd. From 0mph to 60mph.: Code 0xabcd. From 0mph to 60mph.
+  replace-0-to-O-in-uppercase-word[ocr:en]:
+    <<: *ocr
+    patterns:
+      - '\b(?P<x>)0(?P<y>F|NE|NLY|URS?|UT|VER|FF|LD|LDER|THERS?|NCE|PEN|FTEN)\b'
+      - '\b(?P<x>Y)0(?P<y>URS?|U)\b'
+      - '\b(?P<x>N)0(?P<y>T|W)\b'
+      - '\b(?P<x>[DW])0(?P<y>N''T|ES|ULD|RK)\b'
+      - '(?P<x>\b(?:I|YOU|WE|THEY) D)0(?P<y>)\b'
+    replacement: '\g<x>O\g<y>'
+    examples:
+      I D0 N0T know, thank Y0U. 0NLY one 0F us.: I DO NOT know, thank YOU. ONLY one OF us.
+      D0N'T 0PEN IT.: DON'T OPEN IT.
+      Color FF00FF, part D0.: Color FF00FF, part D0.
+  replace-0-to-o-in-so-and-no[ocr:en]:
+    <<: *ocr
+    patterns: '(?P<x>(?:^|\n|[.!?]\s)(?:-\s?)?[SN])0(?P<y>[,?]?\s[a-z]|\?$)'
+    replacement: '\g<x>o\g<y>'
+    examples:
+      S0 you came. N0 one knows.: So you came. No one knows.
+      Season S0 is out.: Season S0 is out.
   replace-vv-to-w-common-words[ocr:en]:
     <<: *ocr
     patterns:
@@ -61,16 +103,21 @@ rules:
         "I told you so."
   replace-1-to-I-character[ocr:en]:
     <<: *ocr
-    patterns: '1(?P<x>\s(?:ha(?:d|ve)n?|d(?:o|id)n?|won|will|can|(?:sh|w|c)ouldn?)\b)'
+    patterns: '(?<![\w$€£.,:/-])1(?P<x>\s(?:ha(?:d|ve)n?|d(?:o|id)n?|won|will|can|(?:sh|w|c)ouldn?)\b)'
     replacement: 'I\g<x>'
     examples:
       ? |
         1 haven't done that.
       : |
         I haven't done that.
+      ? |
+        In 2011 could we do that?
+      : |
+        In 2011 could we do that?
   replace-1-to-I-character-02[ocr:en]:
     <<: *ocr
-    patterns: '(?P<x>\-\s+)1\b'
+    # only before a verb. "1" is a number in "- 1 minute"
+    patterns: '(?P<x>\-\s+)1(?=\s(?:am|was|know|knew|think|thought|want|need|mean|guess|hope|love|said|told|see|saw|got|get|feel|felt)\b)'
     replacement: '\g<x>I'
     examples:
       ? |
@@ -79,11 +126,26 @@ rules:
       : |
         - I know it.
         - Why you know that?
+      ? |
+        - 1 minute left.
+        - 1.80, please.
+      : |
+        - 1 minute left.
+        - 1.80, please.
   replace-l-to-I-character[ocr:en]:
     <<: *ocr
-    patterns: '\bl\b'
-    replacement: 'I'
+    patterns:
+      - '(?P<x>)\bl\b'
+      # "lI" after a name can be a number: "World War lI"
+      - '(?P<x>(?:^|[^\w''\s]\s*|\n|\b[[:lower:]]+\s))lI\b'
+    replacement: '\g<x>I'
     examples:
+      Yes, lI think lI can.: Yes, I think I can.
+      World War lI was long.: World War lI was long.
+      ? |
+        - lI don't know. lI'm new.
+      : |
+        - I don't know. I'm new.
       ? |
         And if l refuse?
       : |
@@ -152,23 +214,18 @@ rules:
   replace-0-to-O-character[ocr:en]:
     <<: *ocr
     patterns:
-      - '\b0(?P<x>K|k)\b'
       - '\b0(?P<x>''[cC]lock)\b'
-      - '\b0(?P<x>h|n|H|N|F)\b'
+      - '\b0(?P<x>h|H|N)\b'
     replacement: 'O\g<x>'
     examples:
       ? |
-        0K, let's meet at 5 0'clock.
+        Let's meet at 5 0'clock.
       : |
-        OK, let's meet at 5 O'clock.
+        Let's meet at 5 O'clock.
       ? |
-        0k, sounds good.
+        0h no. 0N AIR!
       : |
-        Ok, sounds good.
-      ? |
-        0h no. 0F COURSE!
-      : |
-        Oh no. OF COURSE!
+        Oh no. ON AIR!
   drop-space-before-apostrophe[ocr:en]:
     <<: *ocr
     patterns:
@@ -179,3 +236,24 @@ rules:
         I 'm sure you can 't do that.
       : |
         I'm sure you can't do that.
+  replace-II-to-ll[ocr:en]:
+    <<: *ocr
+    patterns:
+      - '(?<=[[:lower:]]'')[Il]I\b'
+      - '(?<=\b[Aa])II\b'
+      - '(?<=\b[a-zA-Z][a-z])(?<!\bMk)II\b'
+    replacement: 'll'
+    examples:
+      It'II be fine, we'lI see.: It'll be fine, we'll see.
+      WeII, teII me.: Well, tell me.
+      AII of us feII, and aII of us wiII stand up.: All of us fell, and all of us will stand up.
+      World War II, a Colt MkII: World War II, a Colt MkII
+  replace-I-to-l-at-word-start[ocr:en]:
+    <<: *ocr
+    # none of these is a word with "I"
+    patterns: '\bI(?P<x>ady|and|anguage|arge|ast|ate|ater|aughs?|aw|ead|earn|east|eave|eaving|eader|eft|egs?|ess|et|etter|ies|ife|ift|ight|ike[ds]?|ine|ist|isten|ittle|ived|iving|ocal|ock|ong|onger|ook(?:s|ed|ing)?|ose|osing|ost|ots?|oud|ove[ds]?|ovely|ow|uck|ucky|unch|ying)\b'
+    replacement: 'l\g<x>'
+    examples:
+      The Iady and I Iike to Iook at this Iand.: The lady and I like to look at this land.
+      Is Ian in Iowa or in Iraq?: Is Ian in Iowa or in Iraq?
+      Ive been there.: Ive been there.

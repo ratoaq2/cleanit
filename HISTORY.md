@@ -3,6 +3,20 @@
 ## Unreleased
 
 - Keep the abbreviation `Rel.` in Portuguese subtitles, for example `Rel. Exteriores`. Before, it became `Rei.`
+- Keep correct text that cleanit damaged:
+  - Brackets that are a part of the sentence, for example `the university (UFF).`, `401(k)`, and `(2002)`
+  - `PS:`, times such as `7:00 am`, and the dashes of `- Yes. - No.` and `-- and then`
+  - Words such as `decreto papal` and `irmandade`, and numbers such as `2011 could`
+  - The line break, when a line starts or ends with a space
+- Fix more OCR errors:
+  - English, German, and Portuguese: `lt's`, `lch`, `lmpossível`, `couId`, `wiII`, `KapitoI`, and `1 5 minutes`
+  - English: `Iike`, `AII`, `0ur`, `N0T`, and `it''s`
+  - Portuguese: `Ihe`, `trazê-Io`, `sô`, `prôxima`, and `â noite`
+- Correct letters with a broken encoding: `estÃ¡` becomes `está`. Remove broken style codes, for example `480)}`
+- Remove more speaker names (`(NAME):`, `McCOY:`, `>>`) and credits (`Untertitel von:`, `Subtitles:`, `Synced by`)
+- Do not become very slow on an entry with many long lines and a dash at the start
+- Remove a space before `?`, `!`, `,`, and `;` in English, German, and Portuguese
+- Change the German quotes `„` and `‚` to straight quotes. Before, cleanit changed only the closing quotes
 
 ## 0.6.0
 
