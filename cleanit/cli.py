@@ -1,9 +1,13 @@
 import logging
 import os
 import re
+import sys
+import tempfile
 from datetime import datetime, timedelta
 
 import click
+import jsonschema
+import yaml
 from babelfish import Error as BabelfishError
 from babelfish import Language
 
@@ -41,13 +45,13 @@ AGE = AgeParamType()
 
 @click.command()
 @click.version_option()
-@click.option("-c", "--config", type=click.Path(), help="YAML config file to be used")
+@click.option("-c", "--config", type=click.Path(exists=True, dir_okay=False), help="YAML config file to be used")
 @click.option(
     "-l",
     "--language",
     type=LANGUAGE,
     multiple=True,
-    help="Language as IETF code, e.g. en, pt-BR (can be used multiple times).",
+    help="Language as IETF code, e.g. en, pt-BR (can be used multiple times). With '-', the language of the input.",
 )
 @click.option(
     "-t",
@@ -61,7 +65,9 @@ AGE = AgeParamType()
 @click.option(
     "-f", "--force", is_flag=True, default=False, help="Force saving the subtitle even if there was no change."
 )
-@click.option("--test", is_flag=True, help="Do not make any change. Useful to be used together with --debug")
+@click.option(
+    "--test", is_flag=True, help="Do not make any change, only report. Useful to be used together with --debug"
+)
 @click.option("--debug", is_flag=True, help="Print useful information for debugging and for reporting bugs.")
 @click.option("-v", "--verbose", count=True, help="Display debug messages")
 @click.argument("path", type=click.Path(), required=True, nargs=-1)
@@ -77,6 +83,7 @@ def cleanit(
     verbose: int,
     path: tuple[str, ...],
 ) -> None:
+    """Clean the .srt files in each PATH. Use '-' to read from stdin and write to stdout."""
     if debug:
         handler = logging.StreamHandler()
         handler.setFormatter(logging.Formatter(logging.BASIC_FORMAT))
@@ -84,39 +91,31 @@ def cleanit(
         logger.setLevel(logging.DEBUG)
 
     languages = set(language)
-    tags = set(tag)
+    rules = load_rules(config, set(tag), languages)
 
-    if config and (not os.path.isfile(config) or os.path.isdir(config)):
-        click.echo(f"Invalid configuration is defined: {click.style(config, bold=True)}")
+    if "-" in path:
+        if len(path) > 1 or len(languages) > 1:
+            raise click.UsageError("'-' accepts only one language and no other path")
+        clean_stdin(rules, languages, encoding, test)
         return
 
-    cfg = Config.from_path(config)
-
-    rules = cfg.select_rules(tags=tags, languages=languages)
-    if not rules:
-        click.echo(
-            f"No rules defined for {click.style(', '.join(tag + tuple(str(lang) for lang in languages)), bold=True)}"
-        )
-        return
+    missing_paths = [p for p in path if not os.path.exists(p)]
+    for p in missing_paths:
+        click.echo(f"Path not found: {p}", err=True)
 
     collected_subtitles: list[Subtitle] = []
     filtered_out_paths: list[str] = []
-    discarded_paths: list[str] = []
+    hide_progress = debug or verbose > 1
 
-    if debug or verbose > 1:
-        for p in path:
-            scan(p, languages, collected_subtitles, filtered_out_paths, discarded_paths, age)
-    else:
-        with click.progressbar(path, label="Collecting subtitles", item_show_func=lambda item: item or "") as bar:
-            for p in bar:
-                scan(p, languages, collected_subtitles, filtered_out_paths, discarded_paths, age)
+    with click.progressbar(
+        path, label="Collecting subtitles", item_show_func=lambda item: item or "", hidden=hide_progress
+    ) as path_bar:
+        for p in path_bar:
+            scan(p, languages, collected_subtitles, filtered_out_paths, age)
 
-    if debug or verbose > 1:
-        if verbose > 2:
-            for p in filtered_out_paths:
-                click.echo(f"{click.style(p, fg='yellow', bold=True)} filtered out")
-        for p in discarded_paths:
-            click.echo(f"{click.style(p, fg='red', bold=True)} discarded")
+    if verbose > 2:
+        for p in filtered_out_paths:
+            click.echo(f"{click.style(p, fg='yellow', bold=True)} filtered out")
 
     # report collected subtitles
     click.echo(
@@ -124,53 +123,88 @@ def cleanit(
         f"subtitle{'s' if len(collected_subtitles) > 1 else ''} collected / "
         f"{click.style(str(len(filtered_out_paths)), bold=True, fg='yellow')} "
         f"subtitle{'s' if len(filtered_out_paths) > 1 else ''} filtered out / "
-        f"{click.style(str(len(discarded_paths)), bold=True, fg='red')} "
-        f"path{'s' if len(discarded_paths) > 1 else ''} ignored"
+        f"{click.style(str(len(missing_paths)), bold=True, fg='red')} "
+        f"path{'s' if len(missing_paths) > 1 else ''} ignored"
     )
 
-    if not collected_subtitles:
-        return
+    with click.progressbar(
+        collected_subtitles,
+        label="Cleaning subtitles",
+        item_show_func=lambda s: click.style(s and s.name or "", bold=True),
+        hidden=hide_progress or not collected_subtitles,
+    ) as subtitle_bar:
+        results = [clean_subtitle(sub, rules, encoding, force, test) for sub in subtitle_bar]
 
-    if debug or verbose > 1:
-        for sub in collected_subtitles:
-            clean_subtitle(sub, rules, encoding, force, test, verbose)
-    else:
-        saved_count = 0
-        with click.progressbar(
-            collected_subtitles,
-            label="Cleaning subtitles",
-            item_show_func=lambda s: click.style(s and s.name or "", bold=True),
-        ) as bar:
-            for sub in bar:
-                saved = clean_subtitle(sub, rules, encoding, force, test, verbose)
-                saved_count += 1 if saved else 0
+    if results:
+        report(results, test)
 
-        # report processed subtitles
-        unchanged_count = len(collected_subtitles) - saved_count
-        click.echo(
-            f"{click.style(str(saved_count), bold=True, fg='green')} "
-            f"subtitle{'s' if saved_count > 1 else ''} saved / "
-            f"{click.style(str(unchanged_count), bold=True, fg='yellow')} "
-            f"subtitle{'s' if unchanged_count > 1 else ''} unchanged"
+    if missing_paths or None in results:
+        sys.exit(1)
+
+
+def load_rules(config: str | None, tags: set[str], languages: set[Language]) -> Rules:
+    try:
+        cfg = Config.from_path(config)
+    except (jsonschema.ValidationError, yaml.YAMLError, re.error, BabelfishError, OSError, TypeError, ValueError) as e:
+        # Config adds a note with the file or the rule
+        place = " ".join(getattr(e, "__notes__", []))
+        reason = f"{e.message} ({e.json_path})" if isinstance(e, jsonschema.ValidationError) else str(e)
+        raise click.UsageError(f"Invalid configuration {place}: {reason}") from e
+
+    known_tags = {"all"}.union(*(rule.tags for rule in cfg.rules))
+    if unknown_tags := tags - known_tags:
+        raise click.UsageError(
+            f"Unknown tag: {', '.join(sorted(unknown_tags))}. Available tags: {', '.join(sorted(known_tags))}"
         )
 
+    rules = cfg.select_rules(tags=tags, languages=languages)
+    if not rules:
+        raise click.UsageError(f"No rules defined for {', '.join(sorted(tags) + [str(lang) for lang in languages])}")
+    return rules
 
-def clean_subtitle(
-    sub: Subtitle, rules: Rules, encoding: str | None, force: bool, test: bool, verbose: int, echo: bool = False
-) -> bool | None:
+
+def report(results: list[bool | None], test: bool, err: bool = False) -> None:
+    def count(result: bool | None, color: str) -> str:
+        total = results.count(result)
+        return f"{click.style(str(total), bold=True, fg=color)} subtitle{'s' if total > 1 else ''}"
+
+    message = f"{count(True, 'green')} {'would change' if test else 'saved'} / {count(False, 'yellow')} unchanged"
+    if None in results:
+        message += f" / {count(None, 'red')} failed"
+    click.echo(message, err=err)
+
+
+def clean_stdin(rules: Rules, languages: set[Language], encoding: str | None, test: bool) -> None:
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "stdin.srt")
+        with open(path, "wb") as f:
+            f.write(sys.stdin.buffer.read())
+
+        sub = Subtitle(path)
+        if languages:
+            (sub.language,) = languages
+
+        # without a save, stdout gets the input bytes as they are
+        result = clean_subtitle(sub, rules, encoding, force=encoding is not None, test=test)
+        if test:
+            report([result], test, err=True)
+        elif result is not None:
+            with open(path, "rb") as f:
+                sys.stdout.buffer.write(f.read())
+
+    if result is None:
+        sys.exit(1)
+
+
+def clean_subtitle(sub: Subtitle, rules: Rules, encoding: str | None, force: bool, test: bool) -> bool | None:
+    """Return True for a saved file (or a file to change, with test), False for no change, None for an error."""
     try:
         modified = sub.clean(rules)
-        if (modified or force) and not test:
-            sub.save(encoding=encoding)
-            if echo:
-                click.echo(f"{click.style(sub.name, fg='green', bold=True)} saved.")
-            return True
-        elif echo and verbose > 1:
-            click.echo(
-                f"No modifications for {click.style(sub.name, fg='yellow')}",
-            )
+        if test or not (modified or force):
+            return modified
 
-        return False
+        sub.save(encoding=encoding)
+        return True
     except Exception as e:
         logger.warning(
             f"Error while trying to clean {sub.name}: <{type(e).__name__}> [{e}]",
@@ -187,13 +221,9 @@ def scan(
     languages: set[Language],
     collected: list[Subtitle],
     filtered_out: list[str],
-    discarded: list[str],
     age: timedelta | None,
 ) -> None:
-    if not os.path.exists(path):
-        discarded.append(path)
-
-    elif os.path.isfile(path):
+    if os.path.isfile(path):
         if path.lower().endswith(".srt"):
             subtitle = Subtitle(path)
             if subtitle.match(languages) and (
@@ -207,4 +237,4 @@ def scan(
         for dir_path, _dir_names, file_names in os.walk(path):
             for filename in file_names:
                 file_path = os.path.join(dir_path, filename)
-                scan(file_path, languages, collected, filtered_out, discarded, age)
+                scan(file_path, languages, collected, filtered_out, age)

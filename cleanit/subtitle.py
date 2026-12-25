@@ -1,5 +1,7 @@
+import codecs
 import logging
 import os
+import re
 from io import StringIO
 
 import chardet
@@ -33,6 +35,28 @@ NON_LANGUAGE_CODES = {
     "sdh",  # Subtitles for Deaf and Hard of hearing (vs Southern Kurdish)
     "sdr",  # Standard Dynamic Range (vs Oraon Sadri)
 }
+
+
+# Flag words after the language in a file name, and the flag that each one gives. Keep these the same as in pgsrip,
+# which permits only lowercase:
+# https://github.com/ratoaq2/pgsrip/blob/main/pgsrip/track_flags.py
+FLAGS = {
+    "forced": "forced",
+    "foreign": "forced",
+    "sdh": "sdh",
+    "hi": "sdh",
+    "cc": "cc",
+    "commentary": "commentary",
+    "descriptive": "descriptive",
+    "alternate": "alternate",
+}
+
+# pgsrip adds `.track<n>` to the name when two tracks get the same name
+TRACK_NUMBER_RE = re.compile(r"^track\d+$")
+
+
+# keep the bytes that the encoding cannot read, and write them back as they are
+ERRORS = "surrogateescape"
 
 
 class CleanitLanguageConverter(LanguageReverseConverter):  # type: ignore[misc]
@@ -75,15 +99,36 @@ class CleanitLanguageConverter(LanguageReverseConverter):  # type: ignore[misc]
 language_converters["cleanit"] = CleanitLanguageConverter()
 
 
+def parse_file_name(path: str) -> tuple[Language, set[str]]:
+    """Return the language and the flags of a `<name>.<language>[.<flag>]*[.track<n>].srt` file name."""
+    # the first part is always the name
+    parts = os.path.splitext(os.path.basename(path))[0].split(".")[1:]
+    if parts and TRACK_NUMBER_RE.match(parts[-1]):
+        parts.pop()
+
+    flags: list[str] = []
+    while parts and parts[-1] in FLAGS:
+        flags.insert(0, parts.pop())
+
+    # Language("und") is false
+    if parts and (language := Language.fromcleanit(parts[-1])):
+        return language, {FLAGS[flag] for flag in flags}
+
+    # no language before the flags, so `hi` is Hindi
+    if "hi" in flags:
+        return Language("hin"), {FLAGS[flag] for flag in flags[flags.index("hi") + 1 :]}
+
+    return Language("und"), set()
+
+
 def get_subtitle_language(path: str) -> Language:
-    lang = os.path.splitext(os.path.splitext(path)[0])[1] or ".und"
-    return Language.fromcleanit(lang[1:])
+    return parse_file_name(path)[0]
 
 
 class Subtitle:
     def __init__(self, path: str, encoding: str | None = None):
         self.path = path
-        self.language = get_subtitle_language(path)
+        self.language, self.flags = parse_file_name(path)
         self.encoding = encoding
         self.subtitle: SubRipFile | None = None
 
@@ -109,11 +154,23 @@ class Subtitle:
     def save(self, path: str | None = None, encoding: str | None = None) -> None:
         if self.subtitle is None:
             raise RuntimeError(f"Subtitle {self.name} has not been loaded yet, call clean() first")
-        self.subtitle.save(path=path or self.path, encoding=encoding or self.encoding)
+
+        # encode before the file is opened: an encoding error must not truncate the file
+        writer = StringIO()
+        self.subtitle.write_into(writer)
+        content = writer.getvalue().encode(encoding or self.encoding or "utf-8", ERRORS)
+        with open(path or self.path, "wb") as f:
+            f.write(content)
 
     def guess_encoding(self) -> str | None:
         with open(self.path, "rb") as f:
             content = f.read()
+
+        # a byte order mark gives the encoding. These encodings also write the mark on save
+        if content.startswith(codecs.BOM_UTF8):
+            return "utf-8-sig"
+        if content.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+            return "utf-16"
 
         # always try utf-8 first
         encodings = ["utf-8"]
@@ -136,8 +193,13 @@ class Subtitle:
             # Eastern European Group 2
             encodings.extend(["windows-1251"])
         else:
-            # Western European (windows-1252)
-            encodings.append("latin-1")
+            # when most characters are correct, the file is utf-8 with some damaged bytes
+            characters = [c for c in content.decode("utf-8", errors="replace") if c > "\x7f"]
+            if characters.count("\ufffd") < len(characters) / 2:
+                return "utf-8"
+
+            # Western European. latin-1 can read the few bytes that windows-1252 does not have
+            encodings.extend(["windows-1252", "latin-1"])
 
         # try to decode
         for encoding in encodings:
@@ -156,10 +218,25 @@ class Subtitle:
 
         return detected_encoding
 
+    def _read(self) -> SubRipFile:
+        subtitle = SubRipFile(path=self.path, encoding=self.encoding)
+        try:
+            # pysrt.open() leaves the file open after an error, and also ends a line at some other characters
+            with open(self.path, encoding=self.encoding or "utf-8", errors=ERRORS, newline="") as f:
+                # by default, pysrt skips the entries that it cannot read, and a save then loses them
+                subtitle.read(f, error_handling=SubRipFile.ERROR_RAISE)
+        except pysrt.Error as e:
+            # pysrt gives the index (from 0) of the empty line after the entry, and the text of the entry. This is not
+            # splitlines(), because it also ends a line at some other characters
+            lines = list(StringIO(e.args[-1], newline=""))
+            text = [line.strip() for line in lines[:2]]
+            raise ValueError(f"Cannot read the entry at line {e.args[0] - len(lines) + 1}: {text}") from e
+        return subtitle
+
     def clean(self, rules: Rules, clean_indexes: bool = True) -> bool:
         rules = Rules(rules=rules, tags=rules.tags, languages={self.language})
         self.encoding = self.encoding or self.guess_encoding()
-        self.subtitle = pysrt.open(self.path, encoding=self.encoding)
+        self.subtitle = self._read()
         track_changes = logger.isEnabledFor(logging.DEBUG)
         changes = Changes(self.subtitle) if track_changes else None
 

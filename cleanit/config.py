@@ -2,6 +2,7 @@ import logging
 import os
 import re
 from collections.abc import Collection
+from functools import cache
 from typing import Any
 
 from appdirs import AppDirs
@@ -37,7 +38,11 @@ def get_default_config_files() -> list[str]:
 def load_configuration(*locations: str) -> list[dict[str, Any]]:
     configurations = []
     for location in locations:
-        data = load_config_file(location)
+        try:
+            data = load_config_file(location)
+        except Exception as e:
+            e.add_note(f"in {location}")
+            raise
         configurations.append(data)
         logger.debug(f"Loaded configuration from {location}")
     return configurations
@@ -52,17 +57,23 @@ def load_default_resources() -> list[dict[str, Any]]:
     return configurations
 
 
-default_config = merge_options(*(load_default_resources() + load_configuration(*get_default_config_files())))
+@cache
+def load_default_config() -> dict[str, Any]:
+    return merge_options(*load_default_resources(), *load_configuration(*get_default_config_files()))
 
 
 class Config:
     def __init__(self, *args: dict[str, Any]) -> None:
-        self.data = merge_options(default_config, *args)
+        self.data = merge_options(load_default_config(), *args)
         aliases = self.data.get("aliases", {})
         rules: list[Rule] = []
 
         for name, r in self.data.get("rules", {}).items():
-            rules.append(Rule(name=name, aliases=aliases, **r))
+            try:
+                rules.append(Rule(name=name, aliases=aliases, **r))
+            except Exception as e:
+                e.add_note(f"in the rule {name}")
+                raise
 
         rules.sort(key=lambda s: s.priority, reverse=True)
         self.rules = rules

@@ -1,6 +1,6 @@
 [project]
 name = "cleanit"
-version = "0.5.2-dev"
+version = "0.6.0-dev"
 description = "Clean your subtitles"
 authors = [
     { name = "Rato" },
@@ -37,7 +37,7 @@ dependencies = [
     "appdirs>=1.4.4",
     "babelfish>=0.6.1",
     "chardet>=5.2.0",
-    "click>=8.2.1",
+    "click>=8.5.0",
     "jsonschema>=4.25.0",
     "pysrt>=1.1.2",
     "pyyaml>=6.0.5",

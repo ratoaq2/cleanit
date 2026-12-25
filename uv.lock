@@ -155,7 +155,7 @@ wheels = [
 
 [[package]]
 name = "cleanit"
-version = "0.5.2.dev0"
+version = "0.6.0.dev0"
 source = { editable = "." }
 dependencies = [
     { name = "appdirs" },
@@ -183,7 +183,7 @@ requires-dist = [
     { name = "appdirs", specifier = ">=1.4.4" },
     { name = "babelfish", specifier = ">=0.6.1" },
     { name = "chardet", specifier = ">=5.2.0" },
-    { name = "click", specifier = ">=8.2.1" },
+    { name = "click", specifier = ">=8.5.0" },
     { name = "jsonschema", specifier = ">=4.25.0" },
     { name = "pysrt", specifier = ">=1.1.2" },
     { name = "pyyaml", specifier = ">=6.0.5" },

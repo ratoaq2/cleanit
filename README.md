@@ -124,6 +124,17 @@ See each change, with the rule name, and the text before and after:
 $ cleanit -t default --debug movie.en.srt
 ```
 
+Read from stdin and write to stdout. The original file does not change:
+
+```console
+$ cat movie.en.srt | cleanit -t default -l en - > clean.en.srt
+```
+
+Here, `-l` gives the language of the text. Without `-l`, the text gets only the rules for all languages.
+The options `-a` and `-f` have no effect. Do not write the output to the input file: the shell empties that
+file before cleanit reads it. Windows PowerShell 5.1 changes the text encoding in a pipe. Use PowerShell 7.4
+or newer, or `cmd`.
+
 ### Rule tags
 
 Select the rules with one or more `-t` tags:
@@ -137,10 +148,11 @@ Select the rules with one or more `-t` tags:
 | `no-spam` | Removes ads and credits. | `Subtitles by FooBar` → removed |
 | `no-style` | Removes font style tags. | `<i>Where are you?</i>` → `Where are you?` |
 
-Two tags select a group of rules:
+Three tags select a group of rules:
 
 - `minimal`: `ocr` and `tidy`.
 - `default`: all rules except `no-style`.
+- `all`: all rules.
 
 ### Languages
 
@@ -150,6 +162,11 @@ Brazilian Portuguese.
 - All files get the rules for all languages.
 - English and Portuguese files also get their own OCR, tidy, and spam rules. German files also get their
   own spam rules. A `pt` rule also applies to `pt-BR` files.
+- The name can also have flags after the language: `forced`, `sdh`, `cc`, `commentary`, `descriptive`, or
+  `alternate`. For example, `movie.en.forced.srt` is English. `hi` is the same as `sdh`, and `foreign` is the
+  same as `forced`. The name can also have a track number: `movie.en.track2.srt`.
+  [pgsrip](https://github.com/ratoaq2/pgsrip) uses the same names.
+- `hi` is Hindi when no language comes before it: `movie.hi.srt` is Hindi, and `movie.en.hi.srt` is English.
 - A file without a language code in its name (`movie.srt`) gets only the rules for all languages.
 
 ### Main options
@@ -162,12 +179,22 @@ Brazilian Portuguese.
 | `-c`, `--config` | Use your own rule file. See [Custom rules](#custom-rules). |
 | `-e`, `--encoding` | Save the files with this encoding, for example `utf-8`. |
 | `-f`, `--force` | Save the file also when no rule changed it. |
-| `--test` | Do not change any file. Use it with `--debug`. |
+| `--test` | Do not change any file. Report how many files would change. Use it with `--debug` to see the changes. |
 | `--debug` | Show each change: the rule name, and the text before and after. |
 | `-v`, `--verbose` | Show more messages. |
 | `--version` | Show the version. |
 
 Run `cleanit --help` for all options.
+
+### Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | No errors. |
+| `1` | A path does not exist, or cleanit could not clean or save a file. cleanit still cleans the other files. |
+| `2` | The command is not correct, for example an unknown tag or an invalid rule file. cleanit does not clean any file. |
+
+`--test` does not save, so it does not find the errors of a save, for example a wrong `-e` encoding.
 
 ### Custom rules
 
@@ -225,6 +252,12 @@ these entries, turn off the rule in a [custom rule file](#custom-rules).
 **How do I turn off one rule?**
 
 Add the rule name with `disabled: true` to a [custom rule file](#custom-rules).
+
+**Why does cleanit report `Cannot read the entry at line ...`?**
+
+The file has text that is not a correct subtitle entry, for example a wrong time line, or an empty line in
+the middle of an entry. A save would lose this text, so cleanit does not change the file. Correct the
+entry at that line, then run cleanit again.
 
 **Which file formats does cleanit read?**
 
