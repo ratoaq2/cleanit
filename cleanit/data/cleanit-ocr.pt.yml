@@ -112,11 +112,18 @@ rules:
   replace-rel-to-rei[ocr:pt]:
     <<: *ocr
     patterns:
-      - '\b(?P<x>[Rr]e)(?P<y>l)\b'
+      - '\b(?P<x>re)(?P<y>l)\b'
+      # not an abbreviation: Rel. Exteriores, Rel. Públicas
+      - '\b(?P<x>Re)(?P<y>l)\b(?!\.[ \n]\w)'
     replacement: '\g<x>i'
     examples:
       rel: rei
       Rel: Rei
+      Viva o rel. Ele voltou.: Viva o rei. Ele voltou.
+      Viva o Rel.: Viva o Rei.
+      O Rel Artur voltou.: O Rei Artur voltou.
+      Min. das Rel. Exteriores: Min. das Rel. Exteriores
+      Diretora de Rel. Públicas: Diretora de Rel. Públicas
   fix-l-to-i-words[ocr:pt]:
     <<: *ocr
     patterns:

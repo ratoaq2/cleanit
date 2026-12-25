@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep the abbreviation `Rel.` in Portuguese subtitles, for example `Rel. Exteriores`. Before, it became `Rei.`
+
 ## 0.6.0
 
 **Release date:** 2026-12-25
