@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.0
+
+**Release date:** 2026-12-25
+
 - Breaking: the exit code is 1 when a path does not exist or a file fails. It is 2 for an unknown tag, an invalid
   or missing rule file, or no rules. Before, it was 0 for most of these errors. The summary shows the number of
   failed files
