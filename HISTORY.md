@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.1
+
+**Release date:** 2026-12-26
+
 - Keep the abbreviation `Rel.` in Portuguese subtitles, for example `Rel. Exteriores`. Before, it became `Rei.`
 - Keep correct text that cleanit damaged:
   - Brackets that are a part of the sentence, for example `the university (UFF).`, `401(k)`, and `(2002)`
