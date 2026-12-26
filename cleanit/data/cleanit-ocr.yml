@@ -525,6 +525,8 @@ rules:
       Find me on LinkedIn.: Find me on LinkedIn.
       "Follow @FooBarI and @FooI.": "Follow @FooBarI and @FooI."
       www.TurnItUp.com: www.TurnItUp.com
+      https://foo.bar/+a1B2c3DjIx: https://foo.bar/+a1B2c3DjIx
+      https://foo.bar/watch?v=abIcd: https://foo.bar/watch?v=abIcd
   replace-l-to-I-at-word-start[ocr]:
     <<: *ocr
     languages: [en, de, pt]
@@ -544,6 +546,8 @@ rules:
       My lvl is high, lmao.: My lvl is high, lmao.
       ls it an lmage?: Is it an Image?
       lsn't lts name good?: Isn't Its name good?
+      z<i>wö</i>lf, vo<i>lte: z<i>wö</i>lf, vo<i>lte
+      <i>lch</i> <i>lst: <i>Ich</i> <i>Ist
   replace-l-to-I-in-uppercase-word[ocr]:
     <<: *ocr
     patterns:
