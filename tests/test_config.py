@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from cleanit import config
+from cleanit import config, utils
 from cleanit.config import Config
 
 
@@ -27,3 +27,11 @@ def test_invalid_file_in_the_configuration_folder(tmp_path: Path, monkeypatch: p
         Config()
 
     assert e.value.__notes__ == [f"in {path}"]
+
+
+def test_python_yaml_loader_gives_the_same_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+    expected = config.load_default_resources()
+    # the fallback for a PyYAML without the C loader
+    monkeypatch.setattr(utils, "YAML_LOADER", yaml.SafeLoader)
+
+    assert config.load_default_resources() == expected
