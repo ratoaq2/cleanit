@@ -1,7 +1,8 @@
 # Check a rule change against real subtitles
 
 Rule examples and fixture cases cannot show if a pattern damages real dialogue. For a broad rule change,
-run the rules on a local corpus of real subtitles before the merge.
+run the rules on a local corpus of real subtitles before the merge. `tests/test_downloads.py` cleans real
+subtitles in CI (`docs/testing.md`), but the corpus is much larger.
 
 ## The corpus
 

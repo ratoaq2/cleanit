@@ -7,6 +7,14 @@ templates:
       - default
     priority: 1000
     languages: de
+  - &no-spam-regex-contains-ignorecase
+    type: regex
+    flags: ignorecase
+    tags:
+      - no-spam
+      - default
+    priority: 1000
+    languages: de
 
 rules:
   drop-ads-and-credits[no-spam:de]:
@@ -19,3 +27,33 @@ rules:
       - |
         Bitte bewerte diese Untertitel bei www.link/foobar
         Helfe anderen Usern die besten Untertitel auszuwählen.
+  drop-ads-and-credits-regex[no-spam:de]:
+    <<: *no-spam-regex-contains-ignorecase
+    # only at the start: "Der Untertitel von dem Buch" is dialogue
+    patterns:
+      - '^\W*untertitel(?: und übersetzung)?(?: von)?:'
+      - '^\W*untertitelung \d{4}\b'
+      - '^\W*übersetzt von ?:'
+      # a name follows, not a sentence: "Übersetzt von einem Idioten."
+      - '^\W*(?:untertitel(?:ung)?|übersetzt|übersetzung|korrektur) von\s(?!(?:(?:m|d|s)?ein(?:e[mnrs]?)?|ihre[mnr]?|unsere[mnr]?|dem|der|den|mir|ihm|ihr|uns|hand)\b|\d)[^\n.?!:]{1,60}(?:$|\n(?!(?!und\b)(?-i:[[:lower:]]))|:)'
+      # one label alone can be dialogue: "Korrektur: Es sind zwei."
+      - '\A\W*übersetzung ?:[\s\S]*\bkorrektur ?:'
+    examples:
+      'Untertitel von Foo Bar':
+      "Übersetzt von\nFoo Bar":
+      'Übersetzt von: Foo Bar':
+      'Untertitelung 2015':
+      "Übersetzt von FooBar\nKorrigiert von Bar":
+      "Untertitel:\nFoo Bar":
+      "Untertitel von:\nFoo Bar":
+      '~ Übersetzt von FooBar ~':
+      'Übersetzung: foo Korrektur: bar':
+      'Korrektur von FooBar':
+      "Korrektur:\nEs sind zwei.": "Korrektur:\nEs sind zwei."
+      Untertitel von Filmen lese ich nie.: Untertitel von Filmen lese ich nie.
+      Übersetzt von meinem Vater: Übersetzt von meinem Vater
+      "Korrektur von Fehlern\nist wichtig.": "Korrektur von Fehlern\nist wichtig."
+      Übersetzt von einem Freund: Übersetzt von einem Freund
+      Der Untertitel von dem Buch ist lang.: Der Untertitel von dem Buch ist lang.
+      Die Übersetzung ist falsch.: Die Übersetzung ist falsch.
+      Wer hat das übersetzt?: Wer hat das übersetzt?

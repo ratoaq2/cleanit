@@ -7,6 +7,244 @@ templates:
     priority: 10000
 
 rules:
+  replace-double-broken-letters[ocr]:
+    <<: *ocr
+    # UTF-8 text that a program read as another encoding, two times. The next rules correct the rest
+    patterns: "Ã[\x83ƒ]Â(?=[\xa1-\xbf])"
+    replacement: 'Ã'
+    examples:
+      "TouchÃ\x83Â©.": TouchÃ©.
+  replace-broken-á[ocr]:
+    <<: *ocr
+    patterns: "Ã¡"
+    replacement: 'á'
+    examples:
+      "estÃ¡": "está"
+  replace-broken-â[ocr]:
+    <<: *ocr
+    patterns: "Ã¢"
+    replacement: 'â'
+    examples:
+      "Ã¢ngulo": "ângulo"
+  replace-broken-ã[ocr]:
+    <<: *ocr
+    patterns: "Ã£"
+    replacement: 'ã'
+    examples:
+      "irmÃ£o": "irmão"
+  replace-broken-ä[ocr]:
+    <<: *ocr
+    patterns: "Ã¤"
+    replacement: 'ä'
+    examples:
+      "spÃ¤ter": "später"
+  replace-broken-ç[ocr]:
+    <<: *ocr
+    patterns: "Ã§"
+    replacement: 'ç'
+    examples:
+      "braÃ§o": "braço"
+  replace-broken-è[ocr]:
+    <<: *ocr
+    patterns: "Ã¨"
+    replacement: 'è'
+    examples:
+      "pÃ¨re": "père"
+  replace-broken-é[ocr]:
+    <<: *ocr
+    patterns: "Ã©"
+    replacement: 'é'
+    examples:
+      "cafÃ©": "café"
+  replace-broken-ê[ocr]:
+    <<: *ocr
+    patterns: "Ãª"
+    replacement: 'ê'
+    examples:
+      "vocÃª": "você"
+  replace-broken-í[ocr]:
+    <<: *ocr
+    patterns: "Ã\xad"
+    replacement: 'í'
+    examples:
+      "paÃ\xads": "país"
+  replace-broken-ñ[ocr]:
+    <<: *ocr
+    patterns: "Ã±"
+    replacement: 'ñ'
+    examples:
+      "seÃ±or": "señor"
+  replace-broken-ó[ocr]:
+    <<: *ocr
+    patterns: "Ã³"
+    replacement: 'ó'
+    examples:
+      "avÃ³": "avó"
+  replace-broken-ô[ocr]:
+    <<: *ocr
+    patterns: "Ã´"
+    replacement: 'ô'
+    examples:
+      "avÃ´": "avô"
+  replace-broken-õ[ocr]:
+    <<: *ocr
+    patterns: "Ãµ"
+    replacement: 'õ'
+    examples:
+      "pÃµe": "põe"
+  replace-broken-ö[ocr]:
+    <<: *ocr
+    patterns: "Ã¶"
+    replacement: 'ö'
+    examples:
+      "schÃ¶n": "schön"
+  replace-broken-ú[ocr]:
+    <<: *ocr
+    patterns: "Ãº"
+    replacement: 'ú'
+    examples:
+      "saÃºde": "saúde"
+  replace-broken-ü[ocr]:
+    <<: *ocr
+    patterns: "Ã¼"
+    replacement: 'ü'
+    examples:
+      "fÃ¼r": "für"
+  replace-broken-É[ocr]:
+    <<: *ocr
+    patterns: "Ã[\x89‰]"
+    replacement: 'É'
+    examples:
+      "Ã‰ ele": "É ele"
+  replace-broken-À[ocr]:
+    <<: *ocr
+    patterns: "Ã[\x80€]"
+    replacement: 'À'
+    examples:
+      "Ã€ noite": "À noite"
+  replace-broken-Á[ocr]:
+    <<: *ocr
+    patterns: "Ã[\x81]"
+    replacement: 'Á'
+    examples:
+      "Ã\x81rea": "Área"
+  replace-broken-Ã[ocr]:
+    <<: *ocr
+    patterns: "Ã[\x83ƒ]"
+    replacement: 'Ã'
+    examples:
+      "NÃƒO": "NÃO"
+  replace-broken-Ç[ocr]:
+    <<: *ocr
+    patterns: "Ã[\x87‡]"
+    replacement: 'Ç'
+    examples:
+      "ForÃ‡a": "ForÇa"
+  replace-broken-Ê[ocr]:
+    <<: *ocr
+    patterns: "Ã[\x8aŠ]"
+    replacement: 'Ê'
+    examples:
+      "VOCÃŠ": "VOCÊ"
+  replace-broken-Í[ocr]:
+    <<: *ocr
+    patterns: "Ã[\x8d]"
+    replacement: 'Í'
+    examples:
+      "Ã\x8dndia": "Índia"
+  replace-broken-Õ[ocr]:
+    <<: *ocr
+    patterns: "Ã[\x95•]"
+    replacement: 'Õ'
+    examples:
+      "PÃ•E": "PÕE"
+  replace-broken-Ú[ocr]:
+    <<: *ocr
+    patterns: "Ã[\x9aš]"
+    replacement: 'Ú'
+    examples:
+      "Ãšltimo": "Último"
+  replace-broken-à[ocr]:
+    <<: *ocr
+    # only alone, because "IRMÃ" with a no-break space after it is correct
+    patterns: "(?<!\\w)Ã\xa0"
+    replacement: 'à'
+    examples:
+      "Vamos Ã\xa0 praia.": Vamos à praia.
+      "A IRMÃ\xa0dele": "A IRMÃ\xa0dele"
+  replace-broken-Ä[ocr]:
+    <<: *ocr
+    # the next four are only for German. In Portuguese, "Ã" is a correct last letter before a dash or a quote.
+    # They stay in this file, because they must run before the rules for quotes
+    languages: de
+    patterns: "Ã[\x84„]"
+    replacement: 'Ä'
+    examples:
+      "Ã„rger": "Ärger"
+  replace-broken-Ö[ocr]:
+    <<: *ocr
+    languages: de
+    patterns: "Ã[\x96–]"
+    replacement: 'Ö'
+    examples:
+      "Ã–ffnen": "Öffnen"
+  replace-broken-Ü[ocr]:
+    <<: *ocr
+    languages: de
+    patterns: "Ã[\x9cœ]"
+    replacement: 'Ü'
+    examples:
+      "Ãœbung": "Übung"
+  replace-broken-ß[ocr]:
+    <<: *ocr
+    languages: de
+    patterns: "Ã[\x9fŸ]"
+    replacement: 'ß'
+    examples:
+      "FuÃŸ": "Fuß"
+  replace-broken-apostrophe[ocr]:
+    <<: *ocr
+    patterns: "â[\x80€][\x98\x99™˜]"
+    replacement: "'"
+    examples:
+      "Itâ€™s late.": It's late.
+  replace-broken-quote[ocr]:
+    <<: *ocr
+    patterns: "â[\x80€][\x9c\x9dœ]"
+    replacement: '"'
+    examples:
+      "â€œYesâ€\x9d": '"Yes"'
+  replace-broken-dash[ocr]:
+    <<: *ocr
+    patterns: "â[\x80€][\x93\x94“”]"
+    replacement: '-'
+    examples:
+      "Yes â€“ no": Yes - no
+  replace-broken-ellipsis[ocr]:
+    <<: *ocr
+    patterns: "â[\x80€]¦"
+    replacement: '...'
+    examples:
+      "Waitâ€¦": Wait...
+  replace-broken-note[ocr]:
+    <<: *ocr
+    patterns: "[âÂ][\x99™]ª"
+    replacement: '♪'
+    examples:
+      "â™ª Sweetheart Â™ª": ♪ Sweetheart ♪
+  drop-broken-style-codes[ocr]:
+    <<: *ocr
+    # players use correct codes, for example "{\an8}" and "{\pos(10,20)}"
+    patterns:
+      - '(?:\{\w+\(|(?<!\S)(?<!, ))[\d.,]*\d\)\}'
+      - '\{\\\d?cH[^{}\n]*\}'
+    replacement: ''
+    examples:
+      '{fad(500,1000)}Episode 9': 'Episode 9'
+      '480)}Episode 9': 'Episode 9'
+      '{\cHaabbcc}Episode 9': 'Episode 9'
+      '{\an8}{\c&Haabbcc&}Episode 9': '{\an8}{\c&Haabbcc&}Episode 9'
+      '{\an8\pos(192, 230)}Episode 9': '{\an8\pos(192, 230)}Episode 9'
   replace-ellipsis-character[ocr]:
     <<: *ocr
     patterns: '…'
@@ -16,6 +254,14 @@ rules:
         Wait… what is that?
       : |
         Wait... what is that?
+  drop-invisible-characters[ocr]:
+    <<: *ocr
+    # not Khmer or Thai: they need this space for the line breaks
+    languages: [en, de, pt]
+    patterns: '[\u200b\ufeff]'
+    replacement: ''
+    examples:
+      "We are\u200b here.": We are here.
   replace-st-ligatures[ocr]:
     <<: *ocr
     patterns: '[ﬅﬆ]'
@@ -25,9 +271,27 @@ rules:
         The ﬆep was the laﬆ one.
       : |
         The step was the last one.
+  replace-low-quote-to-comma[ocr]:
+    <<: *ocr
+    # an opening quote does not come directly after a word. Not "‚Nein‘"
+    patterns:
+      - '(?<=[\w.-])‚'
+      - '(?<=")‚(?!\w)'
+    replacement: ','
+    examples:
+      '"Nein"‚ sagte er.': '"Nein", sagte er.'
+      '"‚Nein‘, sagte er."': '"‚Nein‘, sagte er."'
+      ? |
+        Hallo‚ Mario. Ja‚genau.
+      : |
+        Hallo, Mario. Ja,genau.
+      ? |
+        Er sagte ‚Senator‘ zu mir.
+      : |
+        Er sagte ‚Senator‘ zu mir.
   replace-smart-single-quote-to-single-quote[ocr]:
     <<: *ocr
-    patterns: '[‘’]'
+    patterns: '[‘’‚]'
     replacement: "'"
     examples:
       ? |
@@ -36,9 +300,13 @@ rules:
       : |
         'Senator', we're making
         our 'final' approach into 'Coruscant'.
+      ? |
+        Er sagte ‚Senator‘ zu mir.
+      : |
+        Er sagte 'Senator' zu mir.
   replace-smart-double-quote-to-double-quote[ocr]:
     <<: *ocr
-    patterns: '[“”]'
+    patterns: '[“”„]'
     replacement: '"'
     examples:
       ? |
@@ -47,6 +315,24 @@ rules:
       : |
         "Senator", we're making
         our "final" approach into "Coruscant".
+      ? |
+        Er heißt „Senator“.
+      : |
+        Er heißt "Senator".
+  replace-repeated-double-quotes[ocr]:
+    <<: *ocr
+    # only with two marks on both sides. "He said "no."" is a quote in a quote
+    patterns: '(?<![\w.,!?"])"{2,}(?P<x>[^"]+)"{2,}(?!["\w])'
+    replacement: '"\g<x>"'
+    examples:
+      This is ""Foobar.""  Good.: This is "Foobar."  Good.
+      '"He said "no.""': '"He said "no.""'
+  replace-double-single-quotes-in-word[ocr]:
+    <<: *ocr
+    patterns: "(?<=\\w)'{2}(?=\\w)"
+    replacement: "'"
+    examples:
+      It''s Hamish''s tape.: It's Hamish's tape.
   replace-double-single-quotes-to-double-quote[ocr]:
     <<: *ocr
     patterns: "'{2}"
@@ -201,17 +487,79 @@ rules:
         Dariam 100 pratas.
       : |
         Dariam 100 pratas.
+  join-split-numbers[ocr]:
+    <<: *ocr
+    # The narrow "1" leaves a space in the scanned number. Not a count (1 2 3) and not a fraction (1 1/2)
+    patterns:
+      - '(?P<x>[^\W\d][^\S\n]|--[^\S\n]?|[$€£])1[^\S\n](?=[0-9]{1,2}(?:,[0-9]{3})?(?!\d)(?![\s.,:/-]*\d))'
+      - '^(?P<x>)1[^\S\n](?=[0-9]{1,2}(?:,[0-9]{3})?[\s-][^\W\d]{2,})'
+    replacement: '\g<x>1'
+    examples:
+      The trip takes 1 5 minutes.: The trip takes 15 minutes.
+      She paid $1 00 for it.: She paid $100 for it.
+      We need 1 4,000 people.: We need 14,000 people.
+      Count with me, 1 2 3.: Count with me, 1 2 3.
+      Add 1 1/2 cups of milk.: Add 1 1/2 cups of milk.
+      1 2: 1 2
+      It took 1 2 years.: It took 12 years.
+      1 5 minutes later: 15 minutes later
+      I have 1 of 20.: I have 1 of 20.
+  replace-I-to-l-in-word[ocr]:
+    <<: *ocr
+    languages: [en, de, pt]
+    # not a name (McIlroy, DeIulio, KowalskI) and not a capital "In" (McIntosh, LinkedIn).
+    # "lI" at the start is "I": see replace-l-to-I-character[ocr:en]
+    patterns:
+      - '(?P<x>(?<![\w''@])(?!lI)(?:[[:upper:]](?=[[:lower:]]))?[[:lower:]]+)(?<!sk)I(?=I*\b)'
+      - '(?P<x>[[:lower:]])(?<!\bMc)(?<!\bMac)(?<!\bDe)(?<!\bDi)I(?!n|[[:lower:]][[:upper:]])(?=I*[[:lower:]])'
+    replacement: '\g<x>l'
+    examples:
+      SuddenIy he couId waIk.: Suddenly he could walk.
+      A miIIion doIIars: A million dollars
+      The schooI wiII open.: The school will open.
+      lI know him.: lI know him.
+      Das KapitoI im ApriI: Das Kapitol im April
+      Mr. McIntosh and Mr. KowalskI: Mr. McIntosh and Mr. KowalskI
+      McIlroy, MacIver, DeIulio, DiIorio: McIlroy, MacIver, DeIulio, DiIorio
+      I use VoIP and WiFi.: I use VoIP and WiFi.
+      Find me on LinkedIn.: Find me on LinkedIn.
+      "Follow @FooBarI and @FooI.": "Follow @FooBarI and @FooI."
+      www.TurnItUp.com: www.TurnItUp.com
+  replace-l-to-I-at-word-start[ocr]:
+    <<: *ocr
+    languages: [en, de, pt]
+    # No word starts with "l" and one of these letters. An acronym (lbs, lvl) has no vowel. Not "lmao" and not "&lt;"
+    patterns:
+      - '(?<![\w&./@])l(?!mf?ao\b)(?=(?:[fmnst]|ch|sn|ts|s?st)\b|h[mnr]|[bcdfgkmnpqrstvwxz]\w*[[:lower-vowel:]]\w*)'
+    replacement: 'I'
+    examples:
+      lt's true, isn't it?: It's true, isn't it?
+      ln time, lndia and lraq agreed.: In time, India and Iraq agreed.
+      lch kenne lhren Bruder, lhm geht es gut.: Ich kenne Ihren Bruder, Ihm geht es gut.
+      lst das wahr? lsst du was?: Ist das wahr? Isst du was?
+      lmpossível! Eu lhe disse.: Impossível! Eu lhe disse.
+      A llama weighs 300 lbs, lol.: A llama weighs 300 lbs, lol.
+      The lady left the lake later.: The lady left the lake later.
+      Tom &lt; Mary: Tom &lt; Mary
+      My lvl is high, lmao.: My lvl is high, lmao.
+      ls it an lmage?: Is it an Image?
+      lsn't lts name good?: Isn't Its name good?
   replace-l-to-I-in-uppercase-word[ocr]:
     <<: *ocr
     patterns:
       - '\bl(?=[[:upper:]]{2,}\b)'
       - '(?<=[[:upper:]])l(?=[[:upper:]])'
+      - '(?<=[[:upper:]]{3})l\b'
     replacement: 'I'
     examples:
       ? |
         UPOTTERY, lNGLATERRA
       : |
         UPOTTERY, INGLATERRA
+      ? |
+        MIAMl, MAUl
+      : |
+        MIAMI, MAUI
       ? |
         ACAMPAMENTO TOCCOA, GEÓRGlA
       : |
@@ -276,3 +624,11 @@ rules:
         Check out UpTubeVid for clips.
       : |
         Check out UpTubeVid for clips.
+  replace-0k-to-Ok[ocr]:
+    <<: *ocr
+    patterns: '\b0(?P<x>[Kk])\b'
+    replacement: 'O\g<x>'
+    examples:
+      0k, das reicht.: Ok, das reicht.
+      Está tudo 0K.: Está tudo OK.
+      It costs 10k.: It costs 10k.

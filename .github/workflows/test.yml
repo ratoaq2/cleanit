@@ -28,5 +28,24 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --all-groups
 
+      - name: Restore the downloaded subtitles
+        id: subtitles
+        uses: actions/cache/restore@v6
+        with:
+          path: .cache/downloads
+          key: subtitles-${{ hashFiles('tests/data/downloads.yaml') }}-success
+          restore-keys: |
+            subtitles-${{ hashFiles('tests/data/downloads.yaml') }}-
+            subtitles-
+
       - name: Run tests
         run: bash scripts/test.sh
+
+      # also after a failed test, so that the next run does not download all files again.
+      # GitHub does not replace a cache, so a failed run has its own key
+      - name: Save the downloaded subtitles
+        if: always() && steps.subtitles.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .cache/downloads
+          key: subtitles-${{ hashFiles('tests/data/downloads.yaml') }}-${{ job.status == 'success' && 'success' || github.run_id }}

@@ -9,7 +9,8 @@ cleanit validates each file when it loads it.
   class, for example `[:upper:]` or `[:vowel:]`. cleanit replaces each alias in a `regex` pattern before
   it compiles the pattern.
 - The other files hold the rules. The file name gives the tag and the language:
-  `cleanit-<tag>.yml` applies to all languages, and `cleanit-<tag>.<lang>.yml` applies to one language.
+  `cleanit-<tag>.yml` applies to all languages, and `cleanit-<tag>.<lang>.yml` applies to one language. A rule in
+  the first file can have its own `languages`, when it is safe only for some languages.
 - cleanit loads only the files that `default_config_resources` in `cleanit/data/__init__.py` lists. Add
   each new file to that list.
 
@@ -59,13 +60,18 @@ rules:
 
 Correct real dialogue is more important than fixing more OCR errors.
 
+- **Fix the general cause, not the one case.** Find what makes the error certain, for example "no word starts with
+  `l` and `m`". If only one rare text has the error, or if the fix can change correct text, do not fix it.
 - **Do not use a bare `\s` to close a gap in one word.** `\s` also matches the `"\n"` between two lines
   of the entry. The rule then joins two lines or two words. `fix-broken-c-cedilla[ocr:pt]` had this bug.
   Its regression case is `tests/data/cases/ocr-pt-c-cedilla-no-line-merge-pt-br/`. Use a space
   character, or a character class without `\n`.
-- **Use a list of words, not a broad character class.** See `fix-l-to-i-words[ocr:pt]` and
-  `replace-0-to-o-common-words[ocr:en]`. Broad patterns changed real names (`TiVo`, `DeVille`, from "a
-  capital V between two lowercase letters") and real text (`O2`, from "an O before digits").
+- **Use a list of words. Use a character class only when no correct word can match.** See
+  `replace-0-to-o-common-words[ocr:en]` for a list, and `replace-l-to-I-at-word-start[ocr]` for a class.
+  Broad patterns changed real names (`TiVo`, `DeVille`, from "a capital V between two lowercase letters")
+  and real text (`O2`, from "an O before digits").
+- **Do not put `.*` around a pattern.** The regex then tries each position of the text, and the rule is slow. Start
+  the pattern with the character that you look for.
 - Add `examples:` for the text that the rule must change, and for the text that it must not change. Each
   example is a test. See `docs/testing.md`.
 - Before you merge a broad change, check it against real subtitles. See `docs/rule-validation.md`.

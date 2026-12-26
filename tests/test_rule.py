@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from cleanit.config import Config, Rule
@@ -20,3 +22,11 @@ def test_default_rule(rule: Rule, text: str, expected: str | None):
     actual = rule.apply(text)[0]
     # then
     assert actual == expected
+
+
+@pytest.mark.parametrize("rule", Config().rules, ids=str)
+def test_replacement_groups(rule: Rule) -> None:
+    """Each pattern has the groups of the replacement. Without them, the pattern stops cleanit with an error."""
+    groups = set(re.findall(r"\\g<(\w+)>", rule.replacement or ""))
+    for regex in rule.regexes:
+        assert groups <= set(regex.groupindex), regex.pattern
