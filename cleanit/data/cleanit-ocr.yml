@@ -509,9 +509,10 @@ rules:
     languages: [en, de, pt]
     # not a name (McIlroy, DeIulio, KowalskI) and not a capital "In" (McIntosh, LinkedIn).
     # "lI" at the start is "I": see replace-l-to-I-character[ocr:en]
+    # Links: no digit in the word before the "I", and not after "/", "+", or "="
     patterns:
-      - '(?P<x>(?<![\w''@])(?!lI)(?:[[:upper:]](?=[[:lower:]]))?[[:lower:]]+)(?<!sk)I(?=I*\b)'
-      - '(?P<x>[[:lower:]])(?<!\bMc)(?<!\bMac)(?<!\bDe)(?<!\bDi)I(?!n|[[:lower:]][[:upper:]])(?=I*[[:lower:]])'
+      - '(?P<x>(?<![\w''@/+=])(?!lI)(?:[[:upper:]](?=[[:lower:]]))?[[:lower:]]+)(?<!sk)I(?=I*\b)'
+      - '(?P<x>(?<![\w/+=])[^\W\d_]*[[:lower:]])(?<!\bMc)(?<!\bMac)(?<!\bDe)(?<!\bDi)I(?!n|[[:lower:]][[:upper:]])(?=I*[[:lower:]])'
     replacement: '\g<x>l'
     examples:
       SuddenIy he couId waIk.: Suddenly he could walk.
@@ -531,8 +532,9 @@ rules:
     <<: *ocr
     languages: [en, de, pt]
     # No word starts with "l" and one of these letters. An acronym (lbs, lvl) has no vowel. Not "lmao" and not "&lt;"
+    # Not in a word with a style tag: "vo<i>lte"
     patterns:
-      - '(?<![\w&./@])l(?!mf?ao\b)(?=(?:[fmnst]|ch|sn|ts|s?st)\b|h[mnr]|[bcdfgkmnpqrstvwxz]\w*[[:lower-vowel:]]\w*)'
+      - '(?<![\w&./@])(?<!\w<[ibu]>)(?<!\w</[ibu]>)l(?!mf?ao\b)(?=(?:[fmnst]|ch|sn|ts|s?st)\b|h[mnr]|[bcdfgkmnpqrstvwxz]\w*[[:lower-vowel:]]\w*)'
     replacement: 'I'
     examples:
       lt's true, isn't it?: It's true, isn't it?
