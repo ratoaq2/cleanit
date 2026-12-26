@@ -10,6 +10,9 @@ from babelfish import Language
 
 from .schema import RootSchema
 
+# the C loader is faster, but some builds of PyYAML do not have it
+YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 
 def is_iterable(obj: Any) -> bool:
     return hasattr(obj, "__iter__") and not isinstance(obj, str) or isinstance(obj, GeneratorType)
@@ -42,7 +45,7 @@ def validate(data: dict[str, Any]) -> None:
 
 def load_config_file(path: str) -> dict[str, Any]:
     with open(path, encoding="utf-8") as f:
-        data: dict[str, Any] = json.load(f) if path.endswith(".json") else yaml.safe_load(f.read())
+        data: dict[str, Any] = json.load(f) if path.endswith(".json") else yaml.load(f.read(), YAML_LOADER)
     validate(data)
     return data
 
@@ -52,7 +55,7 @@ def load_config_resource(resource_name: str) -> dict[str, Any]:
     if resource_data is None:
         raise FileNotFoundError(f"Resource '{resource_name}' could not be found in package 'cleanit'")
     data: dict[str, Any] = (
-        json.loads(resource_data) if resource_name.endswith(".json") else yaml.safe_load(resource_data)
+        json.loads(resource_data) if resource_name.endswith(".json") else yaml.load(resource_data, YAML_LOADER)
     )
     validate(data)
     return data
