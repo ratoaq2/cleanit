@@ -15,6 +15,8 @@
 - Correct letters with a broken encoding: `estÃ¡` becomes `está`. Remove broken style codes, for example `480)}`
 - Remove more speaker names (`(NAME):`, `McCOY:`, `>>`) and credits (`Untertitel von:`, `Subtitles:`, `Synced by`)
 - Do not become very slow on an entry with many long lines and a dash at the start
+- The command cleans 10 or more files faster: it uses up to 8 processes. `--debug` uses one process
+- The command cleans a file only once, when two paths contain it
 - Start about 0.1 seconds faster: read the rule files with the C loader of PyYAML, when it is available
 - Remove a space before `?`, `!`, `,`, and `;` in English, German, and Portuguese
 - Change the German quotes `„` and `‚` to straight quotes. Before, cleanit changed only the closing quotes

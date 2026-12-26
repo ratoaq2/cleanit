@@ -3,7 +3,10 @@ import os
 import re
 import sys
 import tempfile
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import nullcontext
 from datetime import datetime, timedelta
+from functools import partial
 
 import click
 import jsonschema
@@ -16,6 +19,10 @@ from cleanit.rule import Rules
 from cleanit.subtitle import Subtitle
 
 logger = logging.getLogger("cleanit")
+
+# a new process takes some time to start, so it needs a few files to be faster
+MIN_FILES_PER_PROCESS = 5
+MAX_PROCESSES = 8
 
 
 class LanguageParamType(click.ParamType[Language, str]):
@@ -113,6 +120,9 @@ def cleanit(
         for p in path_bar:
             scan(p, languages, collected_subtitles, filtered_out_paths, age)
 
+    # two processes must not write to the same file
+    collected_subtitles = list({os.path.realpath(s.path): s for s in collected_subtitles}.values())
+
     if verbose > 2:
         for p in filtered_out_paths:
             click.echo(f"{click.style(p, fg='yellow', bold=True)} filtered out")
@@ -127,13 +137,22 @@ def cleanit(
         f"path{'s' if len(missing_paths) > 1 else ''} ignored"
     )
 
-    with click.progressbar(
-        collected_subtitles,
-        label="Cleaning subtitles",
-        item_show_func=lambda s: click.style(s and s.name or "", bold=True),
-        hidden=hide_progress or not collected_subtitles,
-    ) as subtitle_bar:
-        results = [clean_subtitle(sub, rules, encoding, force, test) for sub in subtitle_bar]
+    clean = partial(clean_subtitle, rules=rules, encoding=encoding, force=force, test=test)
+    processes = min(os.cpu_count() or 1, MAX_PROCESSES, len(collected_subtitles) // MIN_FILES_PER_PROCESS)
+    # the debug log needs one process: it shows the changes of one file after the other
+    pool = ProcessPoolExecutor(processes) if processes > 1 and not debug else None
+
+    with (
+        pool or nullcontext(),
+        click.progressbar(
+            collected_subtitles,
+            label="Cleaning subtitles",
+            item_show_func=lambda s: click.style(s and s.name or "", bold=True),
+            hidden=hide_progress or not collected_subtitles,
+        ) as subtitle_bar,
+    ):
+        cleaned = pool.map(clean, collected_subtitles) if pool else map(clean, collected_subtitles)
+        results = [result for _, result in zip(subtitle_bar, cleaned, strict=True)]
 
     if results:
         report(results, test)

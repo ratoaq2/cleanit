@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner, Result
 
-from cleanit.cli import cleanit
+from cleanit.cli import MIN_FILES_PER_PROCESS, cleanit
 
 DIRTY = b"1\n00:00:01,000 --> 00:00:02,000\nAnd if l refuse?\n\n"
 CLEAN = b"1\n00:00:01,000 --> 00:00:02,000\nAnd if I refuse?\n\n"
@@ -144,6 +144,30 @@ def test_failed_file_does_not_stop_the_other_files(dirty: Path) -> None:
 
     assert result.exit_code == 1
     assert "1 subtitle saved / 0 subtitle unchanged / 1 subtitle failed" in result.output
+    assert dirty.read_bytes() == CLEAN
+
+
+@pytest.mark.parametrize("options", [[], ["--debug"]])
+def test_many_files(tmp_path: Path, options: list[str]) -> None:
+    dirty = [tmp_path / f"{i}.en.srt" for i in range(2 * MIN_FILES_PER_PROCESS)]
+    for path in dirty:
+        path.write_bytes(DIRTY)
+    (tmp_path / "clean.en.srt").write_bytes(CLEAN)
+    bad = tmp_path / "bad.en.srt"
+    bad.write_bytes(DIRTY + EURO)
+
+    result = run("-t", "ocr", "-e", "latin-1", *options, tmp_path)
+
+    assert result.exit_code == 1
+    assert f"{len(dirty)} subtitles saved / 1 subtitle unchanged / 1 subtitle failed" in result.output
+    assert {path.read_bytes() for path in dirty} == {CLEAN}
+    assert bad.read_bytes() == DIRTY + EURO
+
+
+def test_clean_a_file_only_once(dirty: Path) -> None:
+    result = run("-t", "ocr", dirty, dirty.parent)
+
+    assert "1 subtitle collected" in result.output
     assert dirty.read_bytes() == CLEAN
 
 
