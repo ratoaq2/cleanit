@@ -2,8 +2,11 @@ import codecs
 import logging
 import os
 import re
+from collections.abc import Callable
 from io import StringIO
+from typing import Any
 
+import babelfish
 import chardet
 import pysrt
 from babelfish import Language, LanguageReverseConverter, LanguageReverseError, country_converters, language_converters
@@ -12,6 +15,10 @@ from pysrt import SubRipFile
 from .rule import Change, Changes, Rules
 
 logger = logging.getLogger(__name__)
+
+if not hasattr(babelfish, "Region"):
+    # babelfish before 0.7 has no regions. As in trakit, 419 is the script of es-419
+    babelfish.SCRIPTS["419"] = "Latin America and the Caribbean"
 
 
 # Release tags that also happen to be valid but obscure ISO 639-3 codes with no ISO 639-1
@@ -68,42 +75,47 @@ TRACK_NUMBER_RE = re.compile(r"^track\d+$")
 ERRORS = "surrogateescape"
 
 
-class CleanitLanguageConverter(LanguageReverseConverter):  # type: ignore[misc]
+class CleanitLanguageConverter(LanguageReverseConverter):  # type: ignore[misc,unused-ignore]
     @property
-    def codes(self) -> set[str]:
+    def codes(self) -> set[str]:  # type: ignore[override,unused-ignore]
         codes: set[str] = (
             language_converters["alpha3b"].codes
             | language_converters["alpha2"].codes
             | language_converters["name"].codes
             | OPENSUBTITLES_CODES.keys()
-            | country_converters["name"].codes
+            | country_converters["name"].codes  # type: ignore[attr-defined,unused-ignore]
         )
         return codes
 
-    def convert(self, alpha3: str, country: str | None = None, script: str | None = None) -> str:
-        return str(Language(alpha3, country, script))
+    def convert(
+        self, alpha3: str, country: str | None = None, script: str | None = None, region: str | None = None
+    ) -> str:
+        # `Language` of babelfish before 0.7 has no `region` parameter
+        return str(Language(alpha3, country, script)) + (f"-{region}" if region else "")
 
-    def reverse(self, name: str) -> tuple[str, str | None, str | None]:
+    def reverse(self, name: str) -> tuple[str, str | None, str | None, str | None]:
         name = name.lower()
         if name in NON_LANGUAGE_CODES:
-            return "und", None, None
+            return "und", None, None, None
         if name in OPENSUBTITLES_CODES:
-            return OPENSUBTITLES_CODES[name]
+            return *OPENSUBTITLES_CODES[name], None
 
-        for conv in [
+        converters: list[Callable[[str], Any]] = [
             Language.fromietf,
             Language,
             Language.fromalpha3b,
             Language.fromalpha2,
             Language.fromname,
-        ]:
+        ]
+        for conv in converters:
             try:
                 reverse = conv(name)
-                return reverse.alpha3, reverse.country, reverse.script
+                # babelfish before 0.7 has no `region`, and `getattr` is very slow there: it searches all converters
+                return reverse.alpha3, reverse.country, reverse.script, vars(reverse).get("region")
             except (ValueError, LanguageReverseError):
                 pass
 
-        return "und", None, None
+        return "und", None, None, None
 
 
 language_converters["cleanit"] = CleanitLanguageConverter()
