@@ -35,6 +35,28 @@ def test_get_subtitle_language_ignores_release_tags(code: str) -> None:
     assert get_subtitle_language(f"movie.{code.upper()}.srt") == Language("und")
 
 
+@pytest.mark.parametrize("name", ["bliss", "cuba", "iron", "male", "mo", "nora", "occidental"])
+def test_get_subtitle_language_ignores_common_words(name: str) -> None:
+    assert get_subtitle_language(f"movie.{name}.srt") == Language("und")
+    assert get_subtitle_language(f"movie.{name.title()}.srt") == Language("und")
+
+
+@pytest.mark.parametrize(
+    "name, expected",
+    [
+        ("English", "en"),
+        ("german", "de"),
+        ("CHINESE", "zh"),
+        # alternate names since babelfish 0.7
+        ("Inuktitut", "iu"),
+        ("Nyanja", "ny"),
+        ("Ossetian", "os"),
+    ],
+)
+def test_get_subtitle_language_reads_a_name(name: str, expected: str) -> None:
+    assert get_subtitle_language(f"movie.{name}.srt") == Language.fromietf(expected)
+
+
 @pytest.mark.parametrize(
     "path, language, flags",
     [
