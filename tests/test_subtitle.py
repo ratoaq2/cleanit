@@ -12,6 +12,10 @@ from cleanit.subtitle import NON_LANGUAGE_CODES, Subtitle, get_subtitle_language
     [
         ("movie.en.srt", "en"),
         ("movie.pt-BR.srt", "pt-BR"),
+        ("movie.pb.srt", "pt-BR"),
+        ("movie.pob.srt", "pt-BR"),
+        ("movie.scc.srt", "sr"),
+        ("movie.zht.srt", "zh-TW"),
         ("movie.srt", "und"),
     ],
 )

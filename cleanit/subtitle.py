@@ -37,6 +37,15 @@ NON_LANGUAGE_CODES = {
 }
 
 
+# Codes of OpenSubtitles that are not ISO 639 codes
+OPENSUBTITLES_CODES: dict[str, tuple[str, str | None, str | None]] = {
+    "pb": ("por", "BR", None),
+    "pob": ("por", "BR", None),
+    "scc": ("srp", None, None),
+    "zht": ("zho", "TW", None),
+}
+
+
 # Flag words after the language in a file name, and the flag that each one gives. Keep these the same as in pgsrip,
 # which permits only lowercase:
 # https://github.com/ratoaq2/pgsrip/blob/main/pgsrip/track_flags.py
@@ -66,7 +75,7 @@ class CleanitLanguageConverter(LanguageReverseConverter):  # type: ignore[misc]
             language_converters["alpha3b"].codes
             | language_converters["alpha2"].codes
             | language_converters["name"].codes
-            | language_converters["opensubtitles"].codes
+            | OPENSUBTITLES_CODES.keys()
             | country_converters["name"].codes
         )
         return codes
@@ -78,6 +87,8 @@ class CleanitLanguageConverter(LanguageReverseConverter):  # type: ignore[misc]
         name = name.lower()
         if name in NON_LANGUAGE_CODES:
             return "und", None, None
+        if name in OPENSUBTITLES_CODES:
+            return OPENSUBTITLES_CODES[name]
 
         for conv in [
             Language.fromietf,
@@ -85,7 +96,6 @@ class CleanitLanguageConverter(LanguageReverseConverter):  # type: ignore[misc]
             Language.fromalpha3b,
             Language.fromalpha2,
             Language.fromname,
-            Language.fromopensubtitles,
         ]:
             try:
                 reverse = conv(name)
