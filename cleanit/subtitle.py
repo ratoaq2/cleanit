@@ -44,6 +44,14 @@ NON_LANGUAGE_CODES = {
 }
 
 
+# Common words that babelfish 0.7 reads as the name of a language, and babelfish 0.6 does not
+NON_LANGUAGE_NAMES = {
+    "iron",  # Ossetian
+    "male",  # a language of Ethiopia
+    "occidental",  # Interlingue
+}
+
+
 # Codes of OpenSubtitles that are not ISO 639 codes
 OPENSUBTITLES_CODES: dict[str, tuple[str, str | None, str | None]] = {
     "pb": ("por", "BR", None),
@@ -75,6 +83,17 @@ TRACK_NUMBER_RE = re.compile(r"^track\d+$")
 ERRORS = "surrogateescape"
 
 
+def from_name(name: str) -> Language:
+    """Return the language with this lowercase name. Accept an alternate name only if there is a two-letter code."""
+    language: Language = Language.fromname(name)
+    # babelfish 0.7 also finds alternate names. Some are common words, for example `Cuba` (Tsucuba)
+    is_alternate = language.name.lower() != name
+    # str() gives the three-letter code when the language has no two-letter code
+    if is_alternate and str(language) == language.alpha3:
+        raise ValueError(f"{name} is an alternate name of a language with no two-letter code")
+    return language
+
+
 class CleanitLanguageConverter(LanguageReverseConverter):  # type: ignore[misc,unused-ignore]
     @property
     def codes(self) -> set[str]:  # type: ignore[override,unused-ignore]
@@ -95,7 +114,7 @@ class CleanitLanguageConverter(LanguageReverseConverter):  # type: ignore[misc,u
 
     def reverse(self, name: str) -> tuple[str, str | None, str | None, str | None]:
         name = name.lower()
-        if name in NON_LANGUAGE_CODES:
+        if name in NON_LANGUAGE_CODES or name in NON_LANGUAGE_NAMES:
             return "und", None, None, None
         if name in OPENSUBTITLES_CODES:
             return *OPENSUBTITLES_CODES[name], None
@@ -105,7 +124,7 @@ class CleanitLanguageConverter(LanguageReverseConverter):  # type: ignore[misc,u
             Language,
             Language.fromalpha3b,
             Language.fromalpha2,
-            Language.fromname,
+            from_name,
         ]
         for conv in converters:
             try:
