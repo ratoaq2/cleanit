@@ -2,7 +2,12 @@
 
 ## Unreleased
 
+## 0.6.2
+
+**Release date:** 2026-12-31
+
 - Read the region in a language code, for example `movie.es-419.srt` and `-l es-419` (Latin American Spanish)
+- Support babelfish 0.7. babelfish 0.6.1 still works
 
 ## 0.6.1
 

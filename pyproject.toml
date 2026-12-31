@@ -1,6 +1,6 @@
 [project]
 name = "cleanit"
-version = "0.6.2-dev"
+version = "0.6.2"
 description = "Clean your subtitles"
 authors = [
     { name = "Rato" },
