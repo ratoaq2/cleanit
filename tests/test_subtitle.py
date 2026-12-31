@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from babelfish import Language
+from babelfish import Language, language_converters
 
 from cleanit.config import Config
 from cleanit.subtitle import NON_LANGUAGE_CODES, Subtitle, get_subtitle_language
@@ -16,11 +16,17 @@ from cleanit.subtitle import NON_LANGUAGE_CODES, Subtitle, get_subtitle_language
         ("movie.pob.srt", "pt-BR"),
         ("movie.scc.srt", "sr"),
         ("movie.zht.srt", "zh-TW"),
+        ("movie.es-419.srt", "es-419"),
         ("movie.srt", "und"),
     ],
 )
 def test_get_subtitle_language(path: str, expected: str) -> None:
     assert get_subtitle_language(path) == Language.fromietf(expected)
+
+
+def test_converter_for_other_packages() -> None:
+    assert {"en", "ger", "English", "pob"} <= language_converters["cleanit"].codes
+    assert Language.fromcleanit("es-419").cleanit == "es-419"
 
 
 @pytest.mark.parametrize("code", sorted(NON_LANGUAGE_CODES))

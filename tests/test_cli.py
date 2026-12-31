@@ -178,6 +178,13 @@ def test_language_filter_accepts_a_file_with_a_flag(dirty: Path) -> None:
     assert forced.read_bytes() == CLEAN
 
 
+def test_language_filter_with_a_region(dirty: Path) -> None:
+    latin_american = dirty.rename(dirty.with_name("movie.es-419.srt"))
+
+    assert "1 subtitle collected" in run("-t", "ocr", "-l", "es-419", latin_american).output
+    assert "0 subtitle collected" in run("-t", "ocr", "-l", "es", latin_american).output
+
+
 def test_missing_path(dirty: Path) -> None:
     result = run("-t", "ocr", dirty.with_name("missing.srt"), dirty)
 

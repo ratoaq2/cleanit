@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Read the region in a language code, for example `movie.es-419.srt` and `-l es-419` (Latin American Spanish)
+
 ## 0.6.1
 
 **Release date:** 2026-12-26
