@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.3
+
+**Release date:** 2026-12-31
+
 - With babelfish 0.7, do not read a common word in a file name as a language. For example, `movie.iron.srt` became Ossetian
 
 ## 0.6.2
